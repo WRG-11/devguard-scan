@@ -16,7 +16,7 @@ import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from "nod
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { runScan, loadAllowlist, parseArgs, assertScanRoot } from "../bin/scan.mjs";
-import { lineCol, reportToSarif } from "../scan.js";
+import { lineCol, reportToSarif, scanFilesDetailed, findingMatchesRule, matchAny } from "../scan.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURES = join(HERE, "..", "fixtures");
@@ -63,6 +63,104 @@ checks["**/*.cfg is scanned (settings.cfg)"] = full.findings.some(
   rmSync(tmp, { recursive: true, force: true });
 }
 
+// Contract v2: the include list is 29 patterns (14 more than v1) and include
+// matches case-insensitively. Both are asserted by scanning real files rather
+// than by comparing lists, because a list can be right while the scan still
+// skips the file (the matcher, or the case mode, is what decides). Written at
+// runtime for the same reason as the dotfile case above.
+{
+  const NEW_EXTENSIONS = [
+    "config", "cs", "aspx", "ascx", "master", "razor", "cshtml", "vb",
+    "sql", "xml", "properties", "conf", "service", "envrc",
+  ];
+  const AWS_LINE = "AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\n";
+  const tmp = mkdtempSync(join(tmpdir(), "devguard-scan-v2-"));
+  const put = (rel, text = AWS_LINE) => {
+    const abs = join(tmp, ...rel.split("/"));
+    mkdirSync(dirname(abs), { recursive: true });
+    writeFileSync(abs, text);
+  };
+  for (const ext of NEW_EXTENSIONS) put(`include/sample.${ext}`);
+  put("case/Web.Config");
+  put("case/APP.ENV");
+  put("case/Query.SQL");
+  put("case/SETTINGS.YML");
+  put("case/Tool.PS1");
+  // Excluded: a root-level directory with a path deeper than the pattern, which
+  // a right-aligned component match fails to exclude.
+  put("node_modules/pkg/lib/vendored.js");
+  put("tests/unit/deep/test_keys.py");
+  put("data/a/b/dump.json");
+  // Not on the include list at all.
+  put("skipped/readme.rst");
+  const v2 = runScan({ root: tmp });
+  const scannedFiles = new Set(v2.findings.map((f) => f.file));
+  for (const ext of NEW_EXTENSIONS) {
+    checks[`include v2: **/*.${ext} is scanned`] = scannedFiles.has(`include/sample.${ext}`);
+  }
+  checks["include is case-insensitive: Web.Config"] = scannedFiles.has("case/Web.Config");
+  checks["include is case-insensitive: APP.ENV"] = scannedFiles.has("case/APP.ENV");
+  checks["include is case-insensitive: Query.SQL"] = scannedFiles.has("case/Query.SQL");
+  checks["include is case-insensitive: SETTINGS.YML"] = scannedFiles.has("case/SETTINGS.YML");
+  checks["include is case-insensitive: Tool.PS1"] = scannedFiles.has("case/Tool.PS1");
+  checks["exclude: root-level node_modules/ is skipped at any depth"] = !scannedFiles.has("node_modules/pkg/lib/vendored.js");
+  checks["exclude: root-level tests/ is skipped at any depth"] = !scannedFiles.has("tests/unit/deep/test_keys.py");
+  checks["exclude: root-level data/ is skipped at any depth"] = !scannedFiles.has("data/a/b/dump.json");
+  checks["a file outside the include list is not scanned"] = !scannedFiles.has("skipped/readme.rst");
+  // 14 new extensions + 5 differently-cased names. The canonical Python scan of
+  // this same tree reports 19 files (measured 2026-12-08).
+  checks["v2 tree: exactly the expected files were scanned"] = scannedFiles.size === NEW_EXTENSIONS.length + 5;
+  rmSync(tmp, { recursive: true, force: true });
+}
+
+// Exclude is case-SENSITIVE, but that cannot be asserted on disk: on Windows and
+// macOS `Node_Modules/` and `node_modules/` are the same directory, so the file
+// would be reported under whichever spelling was created first. In-memory records
+// carry the spelling exactly.
+{
+  const AWS_LINE = "AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\n";
+  const mem = scanFilesDetailed([
+    { path: "Node_Modules/pkg/lib/real.js", text: AWS_LINE },
+    { path: "node_modules/pkg/lib/vendored.js", text: AWS_LINE },
+    { path: "TESTS/unit/deep/keys.py", text: AWS_LINE },
+    { path: "tests/unit/deep/keys.py", text: AWS_LINE },
+    // `.git/` is not asserted on disk: the CLI's own directory walk never enters
+    // it, so a disk case would pass whether or not the matcher excludes it.
+    { path: ".git/hooks/pre-commit.sh", text: AWS_LINE },
+  ]);
+  const memFiles = new Set(mem.findings.map((f) => f.file));
+  checks["exclude is case-sensitive: Node_Modules/ is NOT skipped"] = memFiles.has("Node_Modules/pkg/lib/real.js");
+  checks["exclude is case-sensitive: TESTS/ is NOT skipped"] = memFiles.has("TESTS/unit/deep/keys.py");
+  checks["exclude stays exact-case: node_modules/ is skipped"] = !memFiles.has("node_modules/pkg/lib/vendored.js");
+  checks["exclude stays exact-case: tests/ is skipped"] = !memFiles.has("tests/unit/deep/keys.py");
+  checks["exclude: root-level .git/ is skipped at any depth"] = !memFiles.has(".git/hooks/pre-commit.sh");
+}
+
+// generic_secret_assignment gained a second alternative in the canonical rule: an
+// unquoted value of 8+ characters that contains a digit, and is not a template
+// placeholder. The expectations below were measured by scanning these same eight
+// files with the canonical Python engine (3 findings: the three `true` rows).
+{
+  const tmp = mkdtempSync(join(tmpdir(), "devguard-scan-bare-"));
+  const cases = [
+    ["bare-hit.env", "API_KEY=abcdefgh1\n", true, "unquoted value with a digit is a finding"],
+    ["bare-colon.yml", "password: hunter2hunter2\n", true, "unquoted yaml value with a digit is a finding"],
+    ["quoted-hit.env", "secret = 'abcdefghij'\n", true, "quoted value is still a finding (no digit needed)"],
+    ["bare-nodigit.env", "secret=abcdefghij\n", false, "unquoted value without a digit is not a finding"],
+    ["bare-short.env", "secret=abc1\n", false, "unquoted value under 8 characters is not a finding"],
+    ["bare-shell-template.env", "password=${DB_PASSWORD_1}\n", false, "a ${...} placeholder is not a finding"],
+    ["bare-mustache.yml", "password: {{ vault_password_1 }}\n", false, "a {{...}} placeholder is not a finding"],
+    ["bare-angle.env", "api_key=<your-api-key-1>\n", false, "an <...> placeholder is not a finding"],
+  ];
+  for (const [name, text] of cases) writeFileSync(join(tmp, name), text);
+  const bare = runScan({ root: tmp });
+  for (const [name, , want, why] of cases) {
+    const got = bare.findings.some((f) => f.file === name && f.rule_id === "generic_secret_assignment");
+    checks[`generic_secret_assignment: ${why} (${name})`] = got === want;
+  }
+  rmSync(tmp, { recursive: true, force: true });
+}
+
 const excluded = runScan({
   root: FIXTURES,
   exclude: ["**/cloud_tokens.txt", "**/.git/**", "**/node_modules/**"],
@@ -91,6 +189,23 @@ checks["allowlist: google_api_key fully suppressed"] = !allowlisted.findings.som
 
 const noAllowlist = runScan({ root: FIXTURES });
 checks["no allowlist -> suppressed is 0 (backward compatible)"] = noAllowlist.summary.suppressed === 0;
+
+// An allowlist rule's `file` is matched with fnmatch (the canonical CLI calls
+// fnmatch.fnmatch), NOT with the include/exclude list matcher: `*` crosses "/"
+// and `[ab]` is a character class. Both answers below were taken from
+// fnmatch.fnmatchcase on 2026-12-08; the list matcher answers the opposite for each.
+const nestedFinding = { check: "secrets", rule_id: "r", severity: "ERROR", file: "src/deep/x.env", snippet: "" };
+checks["allowlist file: `*` crosses a slash (fnmatch, not the list matcher)"] =
+  findingMatchesRule(nestedFinding, { file: "*.env" }) === true && matchAny("src/deep/x.env", ["*.env"]) === false;
+checks["allowlist file: `[ab]` is a character class (fnmatch, not the list matcher)"] =
+  findingMatchesRule({ ...nestedFinding, file: "a.env" }, { file: "[ab].env" }) === true &&
+  matchAny("a.env", ["[ab].env"]) === false;
+// A call that names no case mode is exact, as in the canonical match_any: the
+// two scan lists pass their own mode explicitly, so nothing else exercises the default.
+checks["matchAny without a case mode compares exactly"] =
+  matchAny("a.py", ["a.py"]) === true && matchAny("A.PY", ["a.py"]) === false;
+checks["matchAny honours an explicit case mode"] =
+  matchAny("A.PY", ["a.py"], true) === true && matchAny("A.PY", ["a.py"], false) === false;
 
 // --allowlist file loading: explicit path, and the .wrg/allowlist.json
 // default-discovery convention (matches the canonical CLI's own default).

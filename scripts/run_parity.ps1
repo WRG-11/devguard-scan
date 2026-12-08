@@ -64,9 +64,10 @@ if (-not $WrgDevguardSrc -or -not (Test-Path $WrgDevguardSrc)) {
     }
 }
 
-# CPython stdlib only -- fnmatch/pathlib ARE the contract the JS matcher ports,
-# so this needs no private source access either.
-Invoke-Step '[5/8] Glob oracle corpus (CPython fnmatch)' {
+# CPython stdlib only -- `re` (a verbatim copy of the canonical glob translation)
+# and `fnmatch` ARE the contract the two JS matchers port, so this needs no
+# private source access either.
+Invoke-Step '[5/8] Glob oracle corpus (CPython re + fnmatch)' {
     py -3 (Join-Path $here 'scripts/glob_corpus.py') $globCorpus
 }
 
