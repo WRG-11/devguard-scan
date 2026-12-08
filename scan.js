@@ -337,7 +337,7 @@ export function fnmatchCase(str, pattern) {
 //
 // where `.` does not match "\n" and `[^/]` does. An earlier version of this port
 // applied fnmatch + PurePosixPath.match to these lists instead; the canonical
-// tool stopped doing that (R89-901b: right-aligning a fixed component count
+// tool stopped doing that (right-aligning a fixed component count
 // failed to exclude `node_modules/pkg/lib/x.js` at the scan root), and the port
 // kept scanning vendored trees the canonical tool skips. scripts/glob_corpus.py
 // replays the canonical translation, so a regression here is a failing case.

@@ -20,41 +20,41 @@ here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Brings the engine to the canonical scanner contract, version 2
 (`parity/contract.json`), and replaces the include/exclude matcher with the
-canonical one. **The browser demo, the CLI and the Action now scan a different
-set of files than before** -- see "Fixed -- detection" and "Changed" below. The
+canonical one. The browser demo, the CLI and the Action now scan a different
+set of files than before; see "Fixed -- detection" and "Changed" below. The
 remaining entries are documentation and comments.
 
 ### Fixed -- detection
 
-- **`DEFAULT_INCLUDE` parity: 14 patterns were missing.** The canonical list
+- `DEFAULT_INCLUDE` was missing 14 patterns. The canonical list
   grew from 15 to 29 patterns and this port stayed at 15, so `**/*.config`,
   `**/*.cs`, `**/*.aspx`, `**/*.ascx`, `**/*.master`, `**/*.razor`,
   `**/*.cshtml`, `**/*.vb`, `**/*.sql`, `**/*.xml`, `**/*.properties`,
   `**/*.conf`, `**/*.service` and `**/*.envrc` files were skipped outright. Same
   failure as the 2026-07-21 one, in the same place.
-- **Include matches case-insensitively.** `Web.Config`, `APP.ENV` and
+- Include now matches case-insensitively. `Web.Config`, `APP.ENV` and
   `Query.SQL` were skipped because the lists were compared exactly. The case
   mode now travels in the contract (`glob_ignore_case`: include `true`, exclude
   `false`) and `scripts/contract_check.mjs` compares it, because a port that
   kept matching include exactly passes every list comparison and still skips
   the file.
-- **Root-level excluded directories are excluded at any depth.**
+- Root-level excluded directories are now excluded at any depth.
   `node_modules/pkg/lib/x.js`, `.git/hooks/x.sh` and `tests/unit/deep/x.py` at
   the scan root were scanned, because the old matcher right-aligned a fixed
   number of path components; the canonical tool stopped doing that. Findings
   inside vendored trees no longer appear.
-- **`generic_secret_assignment` follows the canonical rule.** Besides a quoted
+- `generic_secret_assignment` follows the canonical rule. Besides a quoted
   value, an unquoted value of 8+ characters that contains a digit is a finding
   (`API_KEY=abcdefgh1`, `password: hunter2hunter2`), unless it starts like a
   template placeholder (`${`, `{{`, `<`).
-- Measured the same way each time, by replaying the canonical engine's decisions:
-  the committed glob corpus disagreed with the previous matcher on 2,524 of
-  64,980 include/exclude cases and agrees on all of them now.
+- The committed glob corpus, whose answers come from the canonical translation,
+  disagreed with the previous matcher on 2,524 of 64,980 include/exclude cases
+  and agrees with the new one on all of them.
 
 ### Changed
 
-- **Glob syntax for `--include`, `--exclude` and the UI overrides is the
-  canonical subset.** `**/` matches zero or more whole directories, `*` and `?`
+- Glob syntax for `--include`, `--exclude` and the UI overrides is now the
+  canonical subset. `**/` matches zero or more whole directories, `*` and `?`
   stay within one path segment, and `[abc]` is not a character class. So
   `--include '*.py'` no longer matches `src/x.py` (use `**/*.py`), and
   `--exclude 'src/*.py'` no longer matches `src/deep/x.py`. An allowlist rule's
@@ -66,7 +66,6 @@ remaining entries are documentation and comments.
 - `matchAny` takes the case mode as a third argument and the engine exports
   `INCLUDE_IGNORE_CASE` and `EXCLUDE_IGNORE_CASE`; the allowlist matcher is
   exported as `fnmatchCase`.
-
 - The README opens with what the scanner is, the browser link, the command
   that runs it on the bundled fixtures and a sample of what that prints. The
   title is now the repository name, `devguard-scan`.

@@ -197,7 +197,7 @@ distinction matters:
 
 **Contract check** (`scripts/contract_check.mjs`) compares the *lists* — rule
 ids, regex sources, severities, messages, `DEFAULT_INCLUDE`, `DEFAULT_EXCLUDE`,
-the size cap and the include/exclude case modes — against `parity/contract.json`, generated from the canonical
+the size cap and the include/exclude case modes - against `parity/contract.json`, generated from the canonical
 Python source and copied here verbatim (with a sha256 over the document, so a
 contract edited by hand to match the code is rejected). It needs no Python and
 no access to the canonical source, so it runs in CI on every push.
@@ -212,7 +212,7 @@ The second one cannot see a divergence the corpus does not exercise, and on
 harness reported ALL GREEN for eight days while the published demo, CLI and
 Action all skipped `.env.local` and `setup.cfg`. The contract check exists
 because of that, and `scripts/contract_selftest.mjs` runs
-<!-- METRIC:contract_selftest_checks -->15<!-- /METRIC:contract_selftest_checks --> cases through it — deliberately broken
+<!-- METRIC:contract_selftest_checks -->15<!-- /METRIC:contract_selftest_checks --> cases through it: deliberately broken
 contracts that must each be caught, plus the real one, which must still pass so
 the self-test cannot be satisfied by a checker that rejects everything.
 
@@ -228,27 +228,27 @@ npm test    # everything that does not need the canonical source
 
 The eight steps:
 
-1. **Contract check** — this engine's rule + glob lists and case modes vs `parity/contract.json`.
-2. **Contract self-test** — fourteen mutated contracts, each of which must be caught.
-3. Runs the **JS** engine (`scan.js`) over `fixtures/` via Node.
+1. Contract check: this engine's rule + glob lists and case modes vs `parity/contract.json`.
+2. Contract self-test: fourteen mutated contracts, each of which must be caught.
+3. Runs the JS engine (`scan.js`) over `fixtures/` via Node.
 4. Runs the **canonical Python** `wrg_devguard.secrets.scan_secrets()` over the
    same `fixtures/` and compares finding sets + severity counts
    (`rule_id`/`file`/`line`/`column`). *Maintainer-only; skipped otherwise.*
-5. **Glob differential** — about 68,000 pattern/path cases whose expected answers
+5. Glob differential: about 68,000 pattern/path cases whose expected answers
    come from a verbatim copy of the canonical glob translation (the list matcher,
    in both case modes, with Unicode case folding, a newline and a non-BMP
    character) and from CPython's `fnmatch` (the allowlist matcher), replayed
    against `matchAny` and `fnmatchCase`, plus a ReDoS probe for each. CPython
    stdlib only, so this runs in CI too.
-6. **UI-path smoke** — the browser glue renders findings with `[REDACTED]` and
+6. UI-path smoke: the browser glue renders findings with `[REDACTED]` and
    never the raw value, a dropped directory's nested files are picked up, and
    an include-override reaches the scan.
-7. **CLI smoke** — `bin/scan.mjs` finds the same
+7. CLI smoke: `bin/scan.mjs` finds the same
    <!-- METRIC:corpus_finding_count -->14<!-- /METRIC:corpus_finding_count -->/<!-- METRIC:corpus_finding_count -->14<!-- /METRIC:corpus_finding_count --> corpus findings, honours
    `--exclude`/`--allowlist`/`--max-file-bytes`, and reports how many files it
    actually read.
-8. **Exit codes** — across the real process boundary: findings → 1, clean → 0,
-   missing root / unknown flag / malformed value → 2.
+8. Exit codes, across the real process boundary: findings give 1, clean gives 0,
+   missing root / unknown flag / malformed value give 2.
 
 > The Python CLI's `--json-out` is fully redacted (counts only, no locations)
 > for OPSEC, so step 4 is checked against the detection *library* directly via
