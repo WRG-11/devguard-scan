@@ -42,7 +42,7 @@ Each of these exists because something slipped past the previous set:
 
 | script | what it protects |
 | --- | --- |
-| `contract` | parity with the canonical `wrg_devguard` `scan-secrets` engine. On 2026-07-21 the canonical `DEFAULT_INCLUDE` gained `**/*.env.*` and `**/*.cfg`, this port did not, and `fixtures/` exercised neither -- a corpus-based check cannot see a divergence the corpus does not contain. |
+| `contract` | parity with the canonical `wrg_devguard` `scan-secrets` engine. On 2026-07-21 the canonical `DEFAULT_INCLUDE` gained `**/*.env.*` and `**/*.cfg`, this port did not, and `fixtures/` exercised neither -- a corpus-based check cannot see a divergence the corpus does not contain. It also compares the include/exclude case modes (contract version 2): a port that matched include exactly would still pass every list comparison and skip `Web.Config`. |
 | `contract-selftest` | that the contract check itself still fails when it should |
 | `csp` | invariant 1, statically |
 | `smoke-ui` | the page still loads and scans |
@@ -52,8 +52,10 @@ Each of these exists because something slipped past the previous set:
 | `stamp` | README metric markers match the code (`readme_stamp.mjs --check`) |
 
 `npm run glob-corpus && npm run glob-parity` is a separate differential check
-of the glob matcher against CPython's `fnmatch`. It needs Python and is not
-part of `npm test`; run it when you touch include/exclude matching.
+of the two matchers against CPython: the include/exclude list matcher
+(`matchAny`, against a copy of the canonical glob translation, in both case
+modes) and the allowlist matcher (`fnmatchCase`, against `fnmatch`). It needs
+Python and is not part of `npm test`; run it when you touch matching.
 
 ## Bar for accepting a PR
 

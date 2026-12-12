@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 // JS side of the glob differential harness: replays the Python-generated oracle
-// (scripts/glob_corpus.py) against the shared engine's matchAny and fails on any
-// divergence, then times the pattern shape that used to hang the scanner.
+// (scripts/glob_corpus.py) against the shared engine and fails on any divergence,
+// then times the pattern shape that used to hang the scanner.
+//
+// Two matchers are replayed, because the canonical scanner uses two:
+//   kind "glob"     include/exclude lists  -> matchAny(path, [pattern], ignoreCase)
+//   kind "fnmatch"  an allowlist `file`    -> fnmatchCase(path, pattern)
 //
 // Usage:
 //   python scripts/glob_corpus.py glob_corpus.json
@@ -9,22 +13,40 @@
 //
 // Exit 0 when every case agrees and the hostile pattern answers promptly.
 import { readFileSync } from "node:fs";
-import { matchAny } from "../scan.js";
+// Namespace import: a matcher the engine does not export is reported as a
+// failure below instead of killing the script with a SyntaxError.
+import * as engine from "../scan.js";
 
+const { matchAny } = engine;
 const corpusPath = process.argv[2] || "glob_corpus.json";
 const cases = JSON.parse(readFileSync(corpusPath, "utf-8"));
 
+const replay = {
+  glob: (c) => matchAny(c.path, [c.pattern], c.ignore_case),
+  fnmatch: (c) => engine.fnmatchCase(c.path, c.pattern),
+};
+const kinds = new Map();
 const mismatches = [];
 for (const c of cases) {
-  if (matchAny(c.path, [c.pattern]) !== c.expected) {
-    mismatches.push({ ...c, got: !c.expected });
+  const run = replay[c.kind];
+  kinds.set(c.kind, (kinds.get(c.kind) || 0) + 1);
+  if (!run) {
+    mismatches.push({ ...c, got: "unknown case kind" });
+    continue;
   }
+  let got;
+  try {
+    got = run(c);
+  } catch (err) {
+    got = `threw ${err.constructor.name}: ${err.message}`;
+  }
+  if (got !== c.expected) mismatches.push({ ...c, got });
 }
 
 for (const m of mismatches.slice(0, 25)) {
   console.log(
-    `FAIL  pattern=${JSON.stringify(m.pattern)} path=${JSON.stringify(m.path)} ` +
-      `python=${m.expected} js=${m.got}`,
+    `FAIL  ${m.kind} pattern=${JSON.stringify(m.pattern)} path=${JSON.stringify(m.path)} ` +
+      `ignore_case=${m.ignore_case} python=${m.expected} js=${m.got}`,
   );
 }
 if (mismatches.length > 25) {
@@ -37,22 +59,46 @@ if (mismatches.length > 25) {
 // characters were enough to hang a scan indefinitely, so a scanned repo could
 // silence the scanner by shipping one .wrg/allowlist.json entry. Budget is
 // deliberately loose -- the point is linear vs exponential, not a microbenchmark.
+//
+// Both matchers are probed, each with the hostile shape that suits it, and the
+// list matcher in both case modes: the case-folding branch is new code on the
+// same untrusted input.
 const HOSTILE = "*a".repeat(12) + "*b";
+const HOSTILE_GLOBSTAR = "**/*a".repeat(8) + "**/*b";
 const SUBJECT = "a".repeat(40) + "!";
 const BUDGET_MS = 250;
-const t0 = process.hrtime.bigint();
-matchAny(SUBJECT, [HOSTILE]);
-const elapsed = Number(process.hrtime.bigint() - t0) / 1e6;
-const slow = elapsed > BUDGET_MS;
-if (slow) {
-  console.log(
-    `FAIL  redos guard: ${HOSTILE.length}-char pattern took ${elapsed.toFixed(1)}ms ` +
-      `(budget ${BUDGET_MS}ms) -- matching is not linear`,
-  );
+const probes = [
+  ["fnmatchCase", () => engine.fnmatchCase(SUBJECT, HOSTILE), HOSTILE],
+  ["matchAny", () => matchAny(SUBJECT, [HOSTILE], false), HOSTILE],
+  ["matchAny/ignoreCase", () => matchAny(SUBJECT, [HOSTILE], true), HOSTILE],
+  ["matchAny/globstar", () => matchAny(SUBJECT, [HOSTILE_GLOBSTAR], false), HOSTILE_GLOBSTAR],
+  ["matchAny/globstar/ignoreCase", () => matchAny(SUBJECT, [HOSTILE_GLOBSTAR], true), HOSTILE_GLOBSTAR],
+];
+let slowest = 0;
+let slow = false;
+for (const [name, run, pattern] of probes) {
+  const t0 = process.hrtime.bigint();
+  let note = "";
+  try {
+    run();
+  } catch (err) {
+    note = ` threw ${err.constructor.name}: ${err.message}`;
+    slow = true;
+  }
+  const elapsed = Number(process.hrtime.bigint() - t0) / 1e6;
+  slowest = Math.max(slowest, elapsed);
+  if (elapsed > BUDGET_MS || note) {
+    slow = true;
+    console.log(
+      `FAIL  redos guard (${name}): ${pattern.length}-char pattern took ${elapsed.toFixed(1)}ms ` +
+        `(budget ${BUDGET_MS}ms)${note || " -- matching is not linear"}`,
+    );
+  }
 }
 
+const perKind = [...kinds].map(([k, n]) => `${n} ${k}`).join(" + ");
 console.log(
-  `glob parity: ${cases.length} cases, ${mismatches.length} mismatch(es), ` +
-    `redos probe ${elapsed.toFixed(1)}ms -- ${mismatches.length || slow ? "FAIL" : "PASS"}`,
+  `glob parity: ${cases.length} cases (${perKind}), ${mismatches.length} mismatch(es), ` +
+    `slowest redos probe ${slowest.toFixed(1)}ms -- ${mismatches.length || slow ? "FAIL" : "PASS"}`,
 );
 process.exit(mismatches.length || slow ? 1 : 0);

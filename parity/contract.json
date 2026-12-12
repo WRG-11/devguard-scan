@@ -1,5 +1,5 @@
 {
-  "contract_version": 1,
+  "contract_version": 2,
   "command": "scan-secrets",
   "max_file_bytes": 1048576,
   "python_compile_flags": [
@@ -38,7 +38,7 @@
     },
     {
       "id": "generic_secret_assignment",
-      "regex": "(?i)(api[_-]?key|access[_-]?token|secret|password)\\s*[:=]\\s*['\\\"][^'\\\"]{8,}['\\\"]",
+      "regex": "(?i)(api[_-]?key|access[_-]?token|secret|password)\\s*[:=]\\s*(?:['\\\"][^'\\\"]{8,}['\\\"]|(?!\\$\\{|\\{\\{|<)(?=[^\\s'\\\"#]*\\d)[^\\s'\\\"#]{8,})",
       "severity": "WARNING",
       "message": "Potential hardcoded secret assignment."
     },
@@ -82,7 +82,21 @@
     "**/*.js",
     "**/*.ts",
     "**/*.sh",
-    "**/*.ps1"
+    "**/*.ps1",
+    "**/*.config",
+    "**/*.cs",
+    "**/*.aspx",
+    "**/*.ascx",
+    "**/*.master",
+    "**/*.razor",
+    "**/*.cshtml",
+    "**/*.vb",
+    "**/*.sql",
+    "**/*.xml",
+    "**/*.properties",
+    "**/*.conf",
+    "**/*.service",
+    "**/*.envrc"
   ],
   "exclude": [
     "**/.git/**",
@@ -117,5 +131,9 @@
     "**/*.ico",
     "**/*.lock"
   ],
-  "digest": "9d89994f93d3f3b50438644c320feb0a5986cc02391cc18ee08d0f7ebe51b38e"
+  "glob_ignore_case": {
+    "include": true,
+    "exclude": false
+  },
+  "digest": "a80add15861bb2cbe0caf5cab40684ff807cb09242d7eae8f1b784eaff6c845b"
 }

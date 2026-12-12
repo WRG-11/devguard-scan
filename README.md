@@ -93,11 +93,11 @@ leaves the scanner -- a secret that is masked in the summary is masked in the
 SARIF too.
 
 ```yaml
-- uses: WRG-11/devguard-scan@main
+- uses: WRG-11/devguard-scan@v0
   with:
     path: .
     sarif-output: devguard.sarif
-- uses: github/codeql-action/upload-sarif@v3
+- uses: github/codeql-action/upload-sarif@v4
   with:
     sarif_file: devguard.sarif
 ```
@@ -154,7 +154,7 @@ when `files-scanned` is `0`.
 own source as both a real CI gate and a working usage example.
 
 `@v0` is a moving major tag: it follows the newest `v0.x` release, so you get
-fixes without opting into a breaking change. Pin `@v0.2.0` for a ref that never
+fixes without opting into a breaking change. Pin `@v0.3.0` for a ref that never
 moves, or a commit SHA if you want the strictest guarantee. `@main` still works
 and is the least stable of the three.
 
@@ -173,10 +173,17 @@ and is the least stable of the three.
 | `github_fine_grained_pat`   | ERROR    | "                       |
 | `slack_webhook_url`         | ERROR    | "                       |
 
-Include/exclude follow `secrets.py` `DEFAULT_INCLUDE` (<!-- METRIC:include_pattern_count -->15<!-- /METRIC:include_pattern_count -->
+Include/exclude follow `secrets.py` `DEFAULT_INCLUDE` (<!-- METRIC:include_pattern_count -->29<!-- /METRIC:include_pattern_count -->
 patterns) + `policy.py` `DEFAULT_EXCLUDE` (<!-- METRIC:exclude_pattern_count -->31<!-- /METRIC:exclude_pattern_count -->
 patterns) — e.g. `node_modules/`, `dist/`, `*.png`, `*.lock` are skipped, and
-only `.env`/`.env.*`/`.cfg`/`.py`/`.js`/`.json`/... extensions are scanned. The file name you assign
+only `.env`/`.env.*`/`.cfg`/`.py`/`.js`/`.json`/`.config`/`.sql`/`.xml`/... extensions are scanned.
+Include matches case-insensitively (`Web.Config` and `APP.ENV` are scanned) and
+exclude case-sensitively (a directory spelled `Node_Modules` is an ordinary one).
+Patterns use the canonical glob subset: `**/` is zero or more whole directories,
+`*` and `?` stay within one path segment, and `[abc]` is not a character class,
+so `--include '*.py'` matches `x.py` but not `src/x.py` (write `**/*.py`). An
+allowlist rule's `file` field is matched with `fnmatch` instead, as in the
+canonical tool. The file name you assign
 to pasted content drives those rules. The "Advanced: include/exclude patterns"
 section in the UI lets you override either list for a one-off scan (e.g. to
 force-include a file extension not in the default list) without touching the
@@ -190,7 +197,7 @@ distinction matters:
 
 **Contract check** (`scripts/contract_check.mjs`) compares the *lists* — rule
 ids, regex sources, severities, messages, `DEFAULT_INCLUDE`, `DEFAULT_EXCLUDE`,
-the size cap — against `parity/contract.json`, generated from the canonical
+the size cap and the include/exclude case modes - against `parity/contract.json`, generated from the canonical
 Python source and copied here verbatim (with a sha256 over the document, so a
 contract edited by hand to match the code is rejected). It needs no Python and
 no access to the canonical source, so it runs in CI on every push.
@@ -205,7 +212,7 @@ The second one cannot see a divergence the corpus does not exercise, and on
 harness reported ALL GREEN for eight days while the published demo, CLI and
 Action all skipped `.env.local` and `setup.cfg`. The contract check exists
 because of that, and `scripts/contract_selftest.mjs` runs
-<!-- METRIC:contract_selftest_checks -->11<!-- /METRIC:contract_selftest_checks --> cases through it — deliberately broken
+<!-- METRIC:contract_selftest_checks -->15<!-- /METRIC:contract_selftest_checks --> cases through it: deliberately broken
 contracts that must each be caught, plus the real one, which must still pass so
 the self-test cannot be satisfied by a checker that rejects everything.
 
@@ -221,24 +228,27 @@ npm test    # everything that does not need the canonical source
 
 The eight steps:
 
-1. **Contract check** — this engine's rule + glob lists vs `parity/contract.json`.
-2. **Contract self-test** — ten mutated contracts, each of which must be caught.
-3. Runs the **JS** engine (`scan.js`) over `fixtures/` via Node.
+1. Contract check: this engine's rule + glob lists and case modes vs `parity/contract.json`.
+2. Contract self-test: fourteen mutated contracts, each of which must be caught.
+3. Runs the JS engine (`scan.js`) over `fixtures/` via Node.
 4. Runs the **canonical Python** `wrg_devguard.secrets.scan_secrets()` over the
    same `fixtures/` and compares finding sets + severity counts
    (`rule_id`/`file`/`line`/`column`). *Maintainer-only; skipped otherwise.*
-5. **Glob differential** — 2950 pattern/path pairs whose expected answers come
-   from CPython's own `fnmatch`/`pathlib`, replayed against `matchAny`, plus a
-   ReDoS probe. CPython stdlib only, so this runs in CI too.
-6. **UI-path smoke** — the browser glue renders findings with `[REDACTED]` and
+5. Glob differential: about 68,000 pattern/path cases whose expected answers
+   come from a verbatim copy of the canonical glob translation (the list matcher,
+   in both case modes, with Unicode case folding, a newline and a non-BMP
+   character) and from CPython's `fnmatch` (the allowlist matcher), replayed
+   against `matchAny` and `fnmatchCase`, plus a ReDoS probe for each. CPython
+   stdlib only, so this runs in CI too.
+6. UI-path smoke: the browser glue renders findings with `[REDACTED]` and
    never the raw value, a dropped directory's nested files are picked up, and
    an include-override reaches the scan.
-7. **CLI smoke** — `bin/scan.mjs` finds the same
+7. CLI smoke: `bin/scan.mjs` finds the same
    <!-- METRIC:corpus_finding_count -->14<!-- /METRIC:corpus_finding_count -->/<!-- METRIC:corpus_finding_count -->14<!-- /METRIC:corpus_finding_count --> corpus findings, honours
    `--exclude`/`--allowlist`/`--max-file-bytes`, and reports how many files it
    actually read.
-8. **Exit codes** — across the real process boundary: findings → 1, clean → 0,
-   missing root / unknown flag / malformed value → 2.
+8. Exit codes, across the real process boundary: findings give 1, clean gives 0,
+   missing root / unknown flag / malformed value give 2.
 
 > The Python CLI's `--json-out` is fully redacted (counts only, no locations)
 > for OPSEC, so step 4 is checked against the detection *library* directly via
@@ -248,9 +258,9 @@ The eight steps:
 findings byte-identical across the <!-- METRIC:secret_rule_count -->10<!-- /METRIC:secret_rule_count -->-rule corpus,
 summary counts identical (<!-- METRIC:corpus_error_count -->10<!-- /METRIC:corpus_error_count --> ERROR +
 <!-- METRIC:corpus_warning_count -->4<!-- /METRIC:corpus_warning_count --> WARNING); contract self-test
-<!-- METRIC:contract_selftest_checks -->11<!-- /METRIC:contract_selftest_checks -->/<!-- METRIC:contract_selftest_checks -->11<!-- /METRIC:contract_selftest_checks -->; UI smoke
+<!-- METRIC:contract_selftest_checks -->15<!-- /METRIC:contract_selftest_checks -->/<!-- METRIC:contract_selftest_checks -->15<!-- /METRIC:contract_selftest_checks -->; UI smoke
 <!-- METRIC:ui_smoke_checks -->13<!-- /METRIC:ui_smoke_checks -->/<!-- METRIC:ui_smoke_checks -->13<!-- /METRIC:ui_smoke_checks -->; CLI smoke
-<!-- METRIC:cli_smoke_checks -->50<!-- /METRIC:cli_smoke_checks -->/<!-- METRIC:cli_smoke_checks -->50<!-- /METRIC:cli_smoke_checks -->; exit codes
+<!-- METRIC:cli_smoke_checks -->91<!-- /METRIC:cli_smoke_checks -->/<!-- METRIC:cli_smoke_checks -->91<!-- /METRIC:cli_smoke_checks -->; exit codes
 <!-- METRIC:exit_code_checks -->10<!-- /METRIC:exit_code_checks -->/<!-- METRIC:exit_code_checks -->10<!-- /METRIC:exit_code_checks -->.
 
 Every number in that line is stamped by `scripts/readme_stamp.mjs`, which

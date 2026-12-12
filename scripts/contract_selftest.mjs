@@ -122,6 +122,42 @@ const cases = [
     expect: /MAX_FILE_BYTES \d+ != 4096/,
   },
   {
+    name: "changed-include-case-mode",
+    why: "an include that stopped matching case-insensitively would skip Web.Config while every list still agreed",
+    mutate: (d) => {
+      d.glob_ignore_case.include = false;
+      return reseal(d);
+    },
+    expect: /INCLUDE_IGNORE_CASE true != false/,
+  },
+  {
+    name: "changed-exclude-case-mode",
+    why: "exclude is case-sensitive; flipping it would silently drop real directories from the scan",
+    mutate: (d) => {
+      d.glob_ignore_case.exclude = true;
+      return reseal(d);
+    },
+    expect: /EXCLUDE_IGNORE_CASE false != true/,
+  },
+  {
+    name: "dropped-case-mode-field",
+    why: "a document that lost glob_ignore_case must fail, not be read as 'no requirement'",
+    mutate: (d) => {
+      delete d.glob_ignore_case;
+      return reseal(d);
+    },
+    expect: /glob_ignore_case is missing or malformed/,
+  },
+  {
+    name: "malformed-case-mode-field",
+    why: "a case mode that is not a boolean must be refused rather than coerced",
+    mutate: (d) => {
+      d.glob_ignore_case = { include: "yes", exclude: false };
+      return reseal(d);
+    },
+    expect: /glob_ignore_case is missing or malformed/,
+  },
+  {
     name: "hand-edited-digest",
     why: "the digest is what stops someone editing the contract to match the code",
     mutate: (d) => {

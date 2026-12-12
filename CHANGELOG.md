@@ -4,9 +4,9 @@ All notable changes to `devguard-scan` (devguard-in-browser) are documented
 here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 > **Versioning note:** the in-tree version is `0.3.0` (`package.json`).
-> Releases are cut as Git tags: `v0.2.0` (2026-07-29) is the latest
+> Releases are cut as Git tags: `v0.3.0` (2026-09-05) is the latest
 > published one, and `v0` is a moving major alias that points at it.
-> `uses: WRG-11/devguard-scan@v0.2.0` pins an exact release;
+> `uses: WRG-11/devguard-scan@v0.3.0` pins an exact release;
 > `@main` tracks a moving branch. Cutting a tag is a maintainer action;
 > see "Releasing" at the end of this file.
 >
@@ -14,15 +14,59 @@ here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 > since 2026-07-29 -- the tag was cut and the note was not updated, so a
 > reader (and a later contributor) was told the opposite of the truth for
 > five weeks, and an entry meant for 0.3.0 was filed under `[Unreleased]`
-> because of it.
+> because of it. It then kept naming `v0.2.0` as the latest release for
+> three months after `v0.3.0` was published.
 
 ## [Unreleased]
 
-Documentation, comments and usage text only; `scan.js`, the CLI and the
-Action behave exactly as before.
+Brings the engine to the canonical scanner contract, version 2
+(`parity/contract.json`), and replaces the include/exclude matcher with the
+canonical one. The browser demo, the CLI and the Action now scan a different
+set of files than before; see "Fixed -- detection" and "Changed" below. The
+remaining entries are documentation and comments.
+
+### Fixed -- detection
+
+- `DEFAULT_INCLUDE` was missing 14 patterns. The canonical list
+  grew from 15 to 29 patterns and this port stayed at 15, so `**/*.config`,
+  `**/*.cs`, `**/*.aspx`, `**/*.ascx`, `**/*.master`, `**/*.razor`,
+  `**/*.cshtml`, `**/*.vb`, `**/*.sql`, `**/*.xml`, `**/*.properties`,
+  `**/*.conf`, `**/*.service` and `**/*.envrc` files were skipped outright. Same
+  failure as the 2026-07-21 one, in the same place.
+- Include now matches case-insensitively. `Web.Config`, `APP.ENV` and
+  `Query.SQL` were skipped because the lists were compared exactly. The case
+  mode now travels in the contract (`glob_ignore_case`: include `true`, exclude
+  `false`) and `scripts/contract_check.mjs` compares it, because a port that
+  kept matching include exactly passes every list comparison and still skips
+  the file.
+- Root-level excluded directories are now excluded at any depth.
+  `node_modules/pkg/lib/x.js`, `.git/hooks/x.sh` and `tests/unit/deep/x.py` at
+  the scan root were scanned, because the old matcher right-aligned a fixed
+  number of path components; the canonical tool stopped doing that. Findings
+  inside vendored trees no longer appear.
+- `generic_secret_assignment` follows the canonical rule. Besides a quoted
+  value, an unquoted value of 8+ characters that contains a digit is a finding
+  (`API_KEY=abcdefgh1`, `password: hunter2hunter2`), unless it starts like a
+  template placeholder (`${`, `{{`, `<`).
+- The committed glob corpus, whose answers come from the canonical translation,
+  disagreed with the previous matcher on 2,524 of 64,980 include/exclude cases
+  and agrees with the new one on all of them.
 
 ### Changed
 
+- Glob syntax for `--include`, `--exclude` and the UI overrides is now the
+  canonical subset. `**/` matches zero or more whole directories, `*` and `?`
+  stay within one path segment, and `[abc]` is not a character class. So
+  `--include '*.py'` no longer matches `src/x.py` (use `**/*.py`), and
+  `--exclude 'src/*.py'` no longer matches `src/deep/x.py`. An allowlist rule's
+  `file` field is a different matcher in the canonical tool (`fnmatch`) and
+  keeps its previous behaviour, character classes and all.
+- `parity/contract.json` is contract version 2 (29 include patterns, 31 exclude
+  patterns, 10 rules, `glob_ignore_case`), copied verbatim from the canonical
+  repository; `scripts/contract_check.mjs` refuses any other version.
+- `matchAny` takes the case mode as a third argument and the engine exports
+  `INCLUDE_IGNORE_CASE` and `EXCLUDE_IGNORE_CASE`; the allowlist matcher is
+  exported as `fnmatchCase`.
 - The README opens with what the scanner is, the browser link, the command
   that runs it on the bundled fixtures and a sample of what that prints. The
   title is now the repository name, `devguard-scan`.
@@ -41,6 +85,26 @@ Action behave exactly as before.
 - Three checks in `scripts/cli_smoke.mjs` hold the README's output sample
   against what the CLI prints on the fixtures, including the count in its
   "(N more lines)" note.
+- `scripts/cli_smoke.mjs` scans real files for each of the 14 new extensions, for
+  differently-cased names, for root-level excluded directories at depth, and for
+  the quoted/unquoted/placeholder shapes of `generic_secret_assignment`. The
+  expectations were taken from a scan of the same files by the canonical engine.
+- `scripts/contract_selftest.mjs` proves four more ways the checker must fail:
+  a flipped include or exclude case mode, a dropped `glob_ignore_case` field and
+  a malformed one.
+- `scripts/glob_corpus.py` is rebuilt around a verbatim copy of the canonical glob
+  translation (stdlib `re` only) and emits two kinds of case: the list matcher in
+  both case modes, including Unicode case folding, a newline and a character
+  outside the BMP, and the allowlist's `fnmatch`.
+
+### Known differences
+
+- The unquoted alternative of `generic_secret_assignment` asks for a digit with
+  `\d`, which is ASCII-only in JavaScript and any Unicode decimal digit in Python.
+  An unquoted value whose only digit is an Arabic-Indic one (`secret=abcdefg` plus
+  U+0663 plus `x`) is a finding in the canonical tool and not here. The contract
+  requires the rule source verbatim with flags `gim`, which leaves no room for a
+  Unicode-aware class.
 
 ## [0.3.0] - 2026-09-05
 
@@ -264,22 +328,21 @@ single byte leaving the browser** — a static, dependency-free port of the
 
 ## Releasing
 
-There are no tags yet, so `@main` is the only usable ref and it moves. Cutting
-`v0.2.0` needs push rights, so it is a maintainer action and deliberately not
-automated:
+Releases are Git tags with a GitHub release; the latest is `v0.3.0`. Cutting
+one needs push rights, so it is a maintainer action and deliberately not
+automated. For the next version, replace `X.Y.Z`:
 
 ```bash
 # from a clean main, with CI green
-git tag -a v0.2.0 -m "devguard-scan 0.2.0"
-git push origin v0.2.0
+git tag -a vX.Y.Z -m "devguard-scan X.Y.Z"
+git push origin vX.Y.Z
 
 # Actions convention: a moving major tag consumers can follow
-git tag -f v0 v0.2.0
+git tag -f v0 vX.Y.Z
 git push -f origin v0
 
-gh release create v0.2.0 --title "devguard-scan 0.2.0" --notes-from-tag
+gh release create vX.Y.Z --title "devguard-scan X.Y.Z" --notes-from-tag
 ```
 
-Once `v0` exists, the README and `action.yml` usage examples should move from
-`@main` to `@v0`. Until then the honest advice for a consumer is `@main` for
-convenience or a commit SHA for stability, which is what the README says.
+The README's Action examples use `@v0`, so moving `v0` is what ships a release
+to them.
