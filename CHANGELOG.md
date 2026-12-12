@@ -4,9 +4,9 @@ All notable changes to `devguard-scan` (devguard-in-browser) are documented
 here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 > **Versioning note:** the in-tree version is `0.3.0` (`package.json`).
-> Releases are cut as Git tags: `v0.2.0` (2026-07-29) is the latest
+> Releases are cut as Git tags: `v0.3.0` (2026-09-05) is the latest
 > published one, and `v0` is a moving major alias that points at it.
-> `uses: WRG-11/devguard-scan@v0.2.0` pins an exact release;
+> `uses: WRG-11/devguard-scan@v0.3.0` pins an exact release;
 > `@main` tracks a moving branch. Cutting a tag is a maintainer action;
 > see "Releasing" at the end of this file.
 >
@@ -14,7 +14,8 @@ here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 > since 2026-07-29 -- the tag was cut and the note was not updated, so a
 > reader (and a later contributor) was told the opposite of the truth for
 > five weeks, and an entry meant for 0.3.0 was filed under `[Unreleased]`
-> because of it.
+> because of it. It then kept naming `v0.2.0` as the latest release for
+> three months after `v0.3.0` was published.
 
 ## [Unreleased]
 
@@ -327,22 +328,21 @@ single byte leaving the browser** — a static, dependency-free port of the
 
 ## Releasing
 
-There are no tags yet, so `@main` is the only usable ref and it moves. Cutting
-`v0.2.0` needs push rights, so it is a maintainer action and deliberately not
-automated:
+Releases are Git tags with a GitHub release; the latest is `v0.3.0`. Cutting
+one needs push rights, so it is a maintainer action and deliberately not
+automated. For the next version, replace `X.Y.Z`:
 
 ```bash
 # from a clean main, with CI green
-git tag -a v0.2.0 -m "devguard-scan 0.2.0"
-git push origin v0.2.0
+git tag -a vX.Y.Z -m "devguard-scan X.Y.Z"
+git push origin vX.Y.Z
 
 # Actions convention: a moving major tag consumers can follow
-git tag -f v0 v0.2.0
+git tag -f v0 vX.Y.Z
 git push -f origin v0
 
-gh release create v0.2.0 --title "devguard-scan 0.2.0" --notes-from-tag
+gh release create vX.Y.Z --title "devguard-scan X.Y.Z" --notes-from-tag
 ```
 
-Once `v0` exists, the README and `action.yml` usage examples should move from
-`@main` to `@v0`. Until then the honest advice for a consumer is `@main` for
-convenience or a commit SHA for stability, which is what the README says.
+The README's Action examples use `@v0`, so moving `v0` is what ships a release
+to them.

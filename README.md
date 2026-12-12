@@ -93,11 +93,11 @@ leaves the scanner -- a secret that is masked in the summary is masked in the
 SARIF too.
 
 ```yaml
-- uses: WRG-11/devguard-scan@main
+- uses: WRG-11/devguard-scan@v0
   with:
     path: .
     sarif-output: devguard.sarif
-- uses: github/codeql-action/upload-sarif@v3
+- uses: github/codeql-action/upload-sarif@v4
   with:
     sarif_file: devguard.sarif
 ```
@@ -154,7 +154,7 @@ when `files-scanned` is `0`.
 own source as both a real CI gate and a working usage example.
 
 `@v0` is a moving major tag: it follows the newest `v0.x` release, so you get
-fixes without opting into a breaking change. Pin `@v0.2.0` for a ref that never
+fixes without opting into a breaking change. Pin `@v0.3.0` for a ref that never
 moves, or a commit SHA if you want the strictest guarantee. `@main` still works
 and is the least stable of the three.
 
