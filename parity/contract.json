@@ -8,9 +8,15 @@
   "rules": [
     {
       "id": "openai_api_key",
-      "regex": "\\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\\b",
+      "regex": "\\bsk-(?!ant-)(?:proj-)?[A-Za-z0-9_-]{20,}\\b",
       "severity": "ERROR",
       "message": "Possible OpenAI API key found."
+    },
+    {
+      "id": "anthropic_api_key",
+      "regex": "\\bsk-ant-api03-[A-Za-z0-9_-]{20,}\\b",
+      "severity": "ERROR",
+      "message": "Possible Anthropic API key found."
     },
     {
       "id": "github_token",
@@ -32,15 +38,45 @@
     },
     {
       "id": "private_key_block",
-      "regex": "-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----",
+      "regex": "-----BEGIN (?:(?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY|PGP PRIVATE KEY BLOCK)-----",
       "severity": "ERROR",
       "message": "Private key block found."
     },
     {
       "id": "generic_secret_assignment",
-      "regex": "(?i)(api[_-]?key|access[_-]?token|secret|password)\\s*[:=]\\s*(?:['\\\"][^'\\\"]{8,}['\\\"]|(?!\\$\\{|\\{\\{|<)(?=[^\\s'\\\"#]*\\d)[^\\s'\\\"#]{8,})",
+      "regex": "(?i)(api[_-]?key|access[_-]?token|secret|password)[ \\t]*[:=][ \\t]*(?:['\\\"](?!<|\\$\\{|\\{\\{)[^'\\\"\\r\\n]{8,}['\\\"]|(?!\\$\\{|\\{\\{|<)(?=[^\\s'\\\"#]*\\d)[^\\s'\\\"#]{8,})",
       "severity": "WARNING",
       "message": "Potential hardcoded secret assignment."
+    },
+    {
+      "id": "gitlab_access_token",
+      "regex": "\\bglpat-[A-Za-z0-9_-]{20,}\\b",
+      "severity": "ERROR",
+      "message": "Possible GitLab access token found."
+    },
+    {
+      "id": "npm_access_token",
+      "regex": "\\bnpm_[A-Za-z0-9]{36}\\b",
+      "severity": "ERROR",
+      "message": "Possible npm access token found."
+    },
+    {
+      "id": "pypi_api_token",
+      "regex": "\\bpypi-[A-Za-z0-9_-]{85,}(?![A-Za-z0-9_-])",
+      "severity": "ERROR",
+      "message": "Possible PyPI API token found."
+    },
+    {
+      "id": "huggingface_access_token",
+      "regex": "\\bhf_[A-Za-z0-9]{30,}\\b",
+      "severity": "ERROR",
+      "message": "Possible Hugging Face access token found."
+    },
+    {
+      "id": "telegram_bot_token",
+      "regex": "\\b[0-9]{6,12}:[A-Za-z0-9_-]{30,}\\b",
+      "severity": "ERROR",
+      "message": "Possible Telegram bot token found."
     },
     {
       "id": "google_api_key",
@@ -135,5 +171,5 @@
     "include": true,
     "exclude": false
   },
-  "digest": "a80add15861bb2cbe0caf5cab40684ff807cb09242d7eae8f1b784eaff6c845b"
+  "digest": "d38768737a445d1f1bf12aab84e825b5720373a656f21b9bd40d6ed9e0bbc651"
 }

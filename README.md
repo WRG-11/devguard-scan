@@ -32,7 +32,7 @@ Nothing is uploaded. The page ships a `Content-Security-Policy` with `connect-sr
 so the browser itself refuses `fetch`, `XMLHttpRequest` and `WebSocket` connections;
 `scripts/csp_check.mjs` checks this in CI.
 
-Status: proof of concept. <!-- METRIC:secret_rule_count -->10<!-- /METRIC:secret_rule_count --> rules, ported from the `wrg_devguard` `scan-secrets` engine.
+Status: proof of concept. <!-- METRIC:secret_rule_count -->16<!-- /METRIC:secret_rule_count --> rules, ported from the `wrg_devguard` `scan-secrets` engine.
 No dependencies. Not on npm. [Use it in CI](#use-it-in-ci) · [How the port is checked](#how-this-port-is-kept-honest)
 
 ## Why it's interesting
@@ -158,16 +158,22 @@ fixes without opting into a breaking change. Pin `@v0.3.0` for a ref that never
 moves, or a commit SHA if you want the strictest guarantee. `@main` still works
 and is the least stable of the three.
 
-## What it detects (<!-- METRIC:secret_rule_count -->10<!-- /METRIC:secret_rule_count --> rules — ported verbatim)
+## What it detects (<!-- METRIC:secret_rule_count -->16<!-- /METRIC:secret_rule_count --> rules — ported verbatim)
 
 | rule_id                     | severity | source                  |
 |-----------------------------|----------|-------------------------|
 | `openai_api_key`            | ERROR    | `secrets.py` SECRET_RULES |
+| `anthropic_api_key`         | ERROR    | "                       |
 | `github_token`              | ERROR    | "                       |
 | `aws_access_key_id`         | ERROR    | "                       |
 | `slack_token`               | ERROR    | "                       |
 | `private_key_block`         | ERROR    | "                       |
 | `generic_secret_assignment` | WARNING  | "                       |
+| `gitlab_access_token`       | ERROR    | "                       |
+| `npm_access_token`          | ERROR    | "                       |
+| `pypi_api_token`            | ERROR    | "                       |
+| `huggingface_access_token`  | ERROR    | "                       |
+| `telegram_bot_token`        | ERROR    | "                       |
 | `google_api_key`            | ERROR    | "                       |
 | `stripe_secret_key`         | ERROR    | "                       |
 | `github_fine_grained_pat`   | ERROR    | "                       |
@@ -255,7 +261,7 @@ The eight steps:
 > `scripts/py_reference_dump.py` — the same code the CLI calls.
 
 **Last run:** <!-- METRIC:corpus_finding_count -->14<!-- /METRIC:corpus_finding_count -->/<!-- METRIC:corpus_finding_count -->14<!-- /METRIC:corpus_finding_count -->
-findings byte-identical across the <!-- METRIC:secret_rule_count -->10<!-- /METRIC:secret_rule_count -->-rule corpus,
+findings byte-identical across the <!-- METRIC:secret_rule_count -->16<!-- /METRIC:secret_rule_count -->-rule corpus,
 summary counts identical (<!-- METRIC:corpus_error_count -->10<!-- /METRIC:corpus_error_count --> ERROR +
 <!-- METRIC:corpus_warning_count -->4<!-- /METRIC:corpus_warning_count --> WARNING); contract self-test
 <!-- METRIC:contract_selftest_checks -->15<!-- /METRIC:contract_selftest_checks -->/<!-- METRIC:contract_selftest_checks -->15<!-- /METRIC:contract_selftest_checks -->; UI smoke
@@ -270,7 +276,7 @@ prose until 2026-07-29, and were wrong within an afternoon of edits.
 ## Fixtures
 
 `fixtures/` contains **synthetic-only** content — every "secret" is
-fake/non-functional and exists solely to exercise the 10 rules plus the
+fake/non-functional and exists solely to exercise the rules plus the
 include/exclude/no-false-positive paths. No real credential is committed.
 
 ## Files
