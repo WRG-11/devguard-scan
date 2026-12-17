@@ -19,6 +19,29 @@ here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added -- detection
+
+- Six provider token rules, matching the canonical `scan-secrets` engine (now
+  16 rules): `anthropic_api_key` (`sk-ant-api03-`), `gitlab_access_token`
+  (`glpat-`), `npm_access_token` (`npm_`), `pypi_api_token` (`pypi-`),
+  `huggingface_access_token` (`hf_`) and `telegram_bot_token`
+  (`<digits>:<secret>`).
+- `scripts/provider_canary.mjs`: builds one synthetic value per new format at
+  run time (no credential-shaped literal in the repository) and checks the
+  expected rule fires, plus the line and placeholder boundaries below. Part of
+  `npm test`.
+
+### Changed -- detection
+
+- `openai_api_key` no longer fires on an Anthropic key (`sk-ant-...`); that key
+  is reported once, as `anthropic_api_key`.
+- `private_key_block` also matches `ENCRYPTED PRIVATE KEY` and
+  `PGP PRIVATE KEY BLOCK` headers.
+- `generic_secret_assignment` no longer spans a line break between the name
+  and the value, and a quoted value starting like a template placeholder
+  (`<`, `${`, `{{`) is not a finding.
+- `parity/contract.json` carries the 16 rules; new digest `d38768737a445d1f`.
+
 Brings the engine to the canonical scanner contract, version 2
 (`parity/contract.json`), and replaces the include/exclude matcher with the
 canonical one. The browser demo, the CLI and the Action now scan a different

@@ -22,15 +22,22 @@
 // Rule 6 (generic_secret_assignment) carries an inline (?i) flag in Python; JS
 // has no inline flags, so the "(?i)" is stripped from the source and expressed
 // as the "i" RegExp flag.
-// None of the 10 patterns use ^/$ anchors, so "m" is a behavioural no-op here —
+// None of the 16 patterns use ^/$ anchors, so "m" is a behavioural no-op here —
 // it is kept only to mirror the Python compile flags 1:1.
 export const SECRET_RULES = [
   {
     id: "openai_api_key",
-    source: String.raw`\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b`,
+    source: String.raw`\bsk-(?!ant-)(?:proj-)?[A-Za-z0-9_-]{20,}\b`,
     flags: "gm",
     severity: "ERROR",
     message: "Possible OpenAI API key found.",
+  },
+  {
+    id: "anthropic_api_key",
+    source: String.raw`\bsk-ant-api03-[A-Za-z0-9_-]{20,}\b`,
+    flags: "gm",
+    severity: "ERROR",
+    message: "Possible Anthropic API key found.",
   },
   {
     id: "github_token",
@@ -55,7 +62,7 @@ export const SECRET_RULES = [
   },
   {
     id: "private_key_block",
-    source: String.raw`-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----`,
+    source: String.raw`-----BEGIN (?:(?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY|PGP PRIVATE KEY BLOCK)-----`,
     flags: "gm",
     severity: "ERROR",
     message: "Private key block found.",
@@ -76,10 +83,45 @@ export const SECRET_RULES = [
     // non-ASCII (e.g. Arabic-Indic) is a finding in Python and not here; the
     // flags cannot carry a "u" without breaking the `\"` escapes above.
     id: "generic_secret_assignment",
-    source: String.raw`(api[_-]?key|access[_-]?token|secret|password)\s*[:=]\s*(?:['\"][^'\"]{8,}['\"]|(?!\$\{|\{\{|<)(?=[^\s'\"#]*\d)[^\s'\"#]{8,})`,
+    source: String.raw`(api[_-]?key|access[_-]?token|secret|password)[ \t]*[:=][ \t]*(?:['\"](?!<|\$\{|\{\{)[^'\"\r\n]{8,}['\"]|(?!\$\{|\{\{|<)(?=[^\s'\"#]*\d)[^\s'\"#]{8,})`,
     flags: "gim",
     severity: "WARNING",
     message: "Potential hardcoded secret assignment.",
+  },
+  {
+    id: "gitlab_access_token",
+    source: String.raw`\bglpat-[A-Za-z0-9_-]{20,}\b`,
+    flags: "gm",
+    severity: "ERROR",
+    message: "Possible GitLab access token found.",
+  },
+  {
+    id: "npm_access_token",
+    source: String.raw`\bnpm_[A-Za-z0-9]{36}\b`,
+    flags: "gm",
+    severity: "ERROR",
+    message: "Possible npm access token found.",
+  },
+  {
+    id: "pypi_api_token",
+    source: String.raw`\bpypi-[A-Za-z0-9_-]{85,}(?![A-Za-z0-9_-])`,
+    flags: "gm",
+    severity: "ERROR",
+    message: "Possible PyPI API token found.",
+  },
+  {
+    id: "huggingface_access_token",
+    source: String.raw`\bhf_[A-Za-z0-9]{30,}\b`,
+    flags: "gm",
+    severity: "ERROR",
+    message: "Possible Hugging Face access token found.",
+  },
+  {
+    id: "telegram_bot_token",
+    source: String.raw`\b[0-9]{6,12}:[A-Za-z0-9_-]{30,}\b`,
+    flags: "gm",
+    severity: "ERROR",
+    message: "Possible Telegram bot token found.",
   },
   {
     id: "google_api_key",
