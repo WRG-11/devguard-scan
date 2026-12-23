@@ -19,6 +19,17 @@ here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed -- action runtime
+
+- The action installs Node 24 instead of Node 20, whose upstream support ended
+  on 2026-04-30. As before, later steps of the calling job see the release the
+  action installed. `@v0` and `@v0.3.0` still install Node 20 until a release
+  carries this change.
+- CI runs on Node 22, 24 and 26 (was 20, 22 and 24).
+- `scripts/node_version_check.mjs`: fails when `action.yml` or a workflow
+  installs a Node release that the test matrix does not run, with
+  `scripts/node_version_selftest.mjs` to prove that it does. Part of `npm test`.
+
 ### Added -- detection
 
 - Six provider token rules, matching the canonical `scan-secrets` engine (now

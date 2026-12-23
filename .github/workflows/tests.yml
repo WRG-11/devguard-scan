@@ -37,10 +37,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 20 is what action.yml pins for consumers; 22/24 are the current LTS
-        # and current release. The engine is dependency-free ES, so the matrix
-        # is about the runtime, not a lockfile.
-        node: ['20', '22', '24']
+        # The releases supported upstream on 2026-12-23: 22 (to 2027-04-30),
+        # 24 (to 2028-04-30) and 26 (to 2029-04-30). action.yml installs 24 for
+        # consumers; node_version_check.mjs fails if a pin leaves this list.
+        # The engine is dependency-free ES, so the matrix is about the runtime,
+        # not a lockfile.
+        node: ['22', '24', '26']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -77,7 +79,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: '24'
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -101,13 +103,19 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: README metric markers are current
         # --check, not --write: on a pull request the refresh workflow has not
         # run yet, and a README claiming counts nobody measured is the failure
         # this stamper exists to remove.
         run: node scripts/readme_stamp.mjs --check
+
+      - name: Node pins are in the tested matrix
+        run: node scripts/node_version_check.mjs
+
+      - name: Node pin check self-test (prove the checker fails when it should)
+        run: node scripts/node_version_selftest.mjs
 
       - name: Index EOLs are LF
         run: node scripts/eol_check.mjs
