@@ -117,5 +117,11 @@ jobs:
       - name: Node pin check self-test (prove the checker fails when it should)
         run: node scripts/node_version_selftest.mjs
 
+      - name: Docs match the code
+        run: node scripts/docs_check.mjs
+
+      - name: Docs check self-test (prove the checker fails when it should)
+        run: node scripts/docs_selftest.mjs
+
       - name: Index EOLs are LF
         run: node scripts/eol_check.mjs

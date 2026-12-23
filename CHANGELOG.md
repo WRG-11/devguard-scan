@@ -30,6 +30,18 @@ here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   installs a Node release that the test matrix does not run, with
   `scripts/node_version_selftest.mjs` to prove that it does. Part of `npm test`.
 
+### Changed -- documentation
+
+- README says that `main` can be ahead of `@v0`, what a missing `--allowlist`
+  path does, and that the action's Node release stays on the job's path.
+- CONTRIBUTING no longer says the browser page works from `file://`: `app.js` is
+  an ES module and browsers block it there.
+- The list of what `npm test` covers, the file list, a stale source line number
+  and the description of a sibling repository are corrected.
+- `scripts/docs_check.mjs` compares the rule table, sample output, file and step
+  lists, size cap and action outputs with the code, and the glob replay compares
+  the documented case count. `scripts/docs_selftest.mjs` proves the former fails.
+
 ### Added -- detection
 
 - Six provider token rules, matching the canonical `scan-secrets` engine (now

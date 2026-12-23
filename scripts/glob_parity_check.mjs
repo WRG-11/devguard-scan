@@ -96,9 +96,18 @@ for (const [name, run, pattern] of probes) {
   }
 }
 
+// The README quotes the corpus size to the nearest thousand; hold it to that.
+const readme = readFileSync(new URL("../README.md", import.meta.url), "utf-8");
+const documented = readme.match(/about ([\d,]+) pattern\/path cases/)?.[1];
+const stale = documented?.replaceAll(",", "") !== String(Math.round(cases.length / 1000) * 1000);
+if (stale) {
+  console.log(`FAIL  README says about ${documented} pattern/path cases, the corpus has ${cases.length}`);
+}
+
+const failed = mismatches.length || slow || stale;
 const perKind = [...kinds].map(([k, n]) => `${n} ${k}`).join(" + ");
 console.log(
   `glob parity: ${cases.length} cases (${perKind}), ${mismatches.length} mismatch(es), ` +
-    `slowest redos probe ${slowest.toFixed(1)}ms -- ${mismatches.length || slow ? "FAIL" : "PASS"}`,
+    `slowest redos probe ${slowest.toFixed(1)}ms -- ${failed ? "FAIL" : "PASS"}`,
 );
-process.exit(mismatches.length || slow ? 1 : 0);
+process.exit(failed ? 1 : 0);
