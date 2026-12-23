@@ -101,6 +101,30 @@ for (const c of cases) {
   }
 }
 
+// An --allowlist path that does not exist suppresses nothing. That must be
+// said on stderr, and only then; exit code and JSON report stay as they are.
+{
+  const scan = (...extra) => spawnSync(process.execPath, [CLI, FIXTURES, "--json", ...extra], { encoding: "utf-8" });
+  const none = scan();
+  const missingPath = join(clean, "no-such-allowlist.json");
+  const missing = scan("--allowlist", missingPath);
+  const presentPath = join(clean, "allow.json");
+  writeFileSync(presentPath, '{"rules": []}\n');
+  const present = scan("--allowlist", presentPath);
+  const checks = [
+    [missing.stderr.includes(`allowlist file not found`) && missing.stderr.includes(missingPath),
+      "a missing --allowlist file is named on stderr"],
+    [missing.status === none.status && missing.stdout === none.stdout,
+      "a missing --allowlist file changes neither the exit code nor the report"],
+    [present.stderr === "", "an existing allowlist draws no warning"],
+    [none.stderr === "", "no --allowlist, no warning (auto-discovery finds nothing)"],
+  ];
+  for (const [passed, why] of checks) {
+    if (!passed) ok = false;
+    console.log(`${passed ? "PASS " : "FAIL "} ${why}`);
+  }
+}
+
 rmSync(clean, { recursive: true, force: true });
 console.log(ok ? "\nexit-code smoke: PASS" : "\nexit-code smoke: FAIL");
 process.exit(ok ? 0 : 1);

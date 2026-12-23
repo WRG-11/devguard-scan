@@ -48,7 +48,7 @@ No dependencies. Not on npm. [Use it in CI](#use-it-in-ci) · [How the port is c
   why the theme initialiser lives in `theme.js` rather than inline.
 - **Secrets are never shown.** Every match is reported as `[REDACTED]`; the raw
   secret value never enters the results table, the DOM, or any payload (parity
-  with `secrets.py:107`).
+  with `secrets.py`).
 - **Detection parity** with the canonical Python tool, proven by a test harness
   (see below) — not just visually similar.
 
@@ -130,7 +130,8 @@ default file lives inside that code:
 
 Each field (`check`/`rule_id`/`severity`/`file`/`snippet_contains`) is a
 wildcard when omitted; a rule matches when every field it DOES specify
-matches. Verified byte-for-byte against the canonical `wrg_devguard.cli`
+matches. A file that is not valid JSON exits `2`; an `--allowlist` path that does
+not exist suppresses nothing and is named in a warning on stderr. Verified byte-for-byte against the canonical `wrg_devguard.cli`
 `_apply_allowlist()` with an identical rule set (2026-07-17): same active
 findings, same suppressed count.
 
@@ -148,7 +149,8 @@ Or as a GitHub Action, in any repo:
 Outputs: `total-findings`, `error-count`, `status`, `files-scanned`,
 `skipped-oversize`. The action fails the step on exit `2` with an explicit
 `::error::` rather than parsing an absent report, and emits a `::warning::`
-when `files-scanned` is `0`.
+when `files-scanned` is `0`. The action installs its own Node release with
+`actions/setup-node`; later steps in the same job see that release too.
 
 `.github/workflows/self-scan.yml` in this repo runs the action against its
 own source as both a real CI gate and a working usage example.
@@ -157,6 +159,10 @@ own source as both a real CI gate and a working usage example.
 fixes without opting into a breaking change. Pin `@v0.3.0` for a ref that never
 moves, or a commit SHA if you want the strictest guarantee. `@main` still works
 and is the least stable of the three.
+
+This page describes `main`, which can be ahead of the last release: the
+`[Unreleased]` section of [CHANGELOG.md](CHANGELOG.md) lists what `@v0` does not
+have yet, including some of the detection rules below.
 
 ## What it detects (<!-- METRIC:secret_rule_count -->16<!-- /METRIC:secret_rule_count --> rules — ported verbatim)
 
@@ -229,13 +235,13 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\run_parity.ps1 `
 ```
 
 ```bash
-npm test    # everything that does not need the canonical source
+npm test    # the Node-only checks; the glob differential also needs Python (see CONTRIBUTING.md)
 ```
 
-The eight steps:
+The steps of `run_parity.ps1`:
 
 1. Contract check: this engine's rule + glob lists and case modes vs `parity/contract.json`.
-2. Contract self-test: fourteen mutated contracts, each of which must be caught.
+2. Contract self-test: mutated contracts, each of which must be caught.
 3. Runs the JS engine (`scan.js`) over `fixtures/` via Node.
 4. Runs the **canonical Python** `wrg_devguard.secrets.scan_secrets()` over the
    same `fixtures/` and compares finding sets + severity counts
@@ -246,7 +252,7 @@ The eight steps:
    character) and from CPython's `fnmatch` (the allowlist matcher), replayed
    against `matchAny` and `fnmatchCase`, plus a ReDoS probe for each. CPython
    stdlib only, so this runs in CI too.
-6. UI-path smoke: the browser glue renders findings with `[REDACTED]` and
+6. CSP and no-network audit, then UI-path smoke: the browser glue renders findings with `[REDACTED]` and
    never the raw value, a dropped directory's nested files are picked up, and
    an include-override reaches the scan.
 7. CLI smoke: `bin/scan.mjs` finds the same
@@ -267,7 +273,7 @@ summary counts identical (<!-- METRIC:corpus_error_count -->10<!-- /METRIC:corpu
 <!-- METRIC:contract_selftest_checks -->15<!-- /METRIC:contract_selftest_checks -->/<!-- METRIC:contract_selftest_checks -->15<!-- /METRIC:contract_selftest_checks -->; UI smoke
 <!-- METRIC:ui_smoke_checks -->13<!-- /METRIC:ui_smoke_checks -->/<!-- METRIC:ui_smoke_checks -->13<!-- /METRIC:ui_smoke_checks -->; CLI smoke
 <!-- METRIC:cli_smoke_checks -->91<!-- /METRIC:cli_smoke_checks -->/<!-- METRIC:cli_smoke_checks -->91<!-- /METRIC:cli_smoke_checks -->; exit codes
-<!-- METRIC:exit_code_checks -->10<!-- /METRIC:exit_code_checks -->/<!-- METRIC:exit_code_checks -->10<!-- /METRIC:exit_code_checks -->.
+<!-- METRIC:exit_code_checks -->14<!-- /METRIC:exit_code_checks -->/<!-- METRIC:exit_code_checks -->14<!-- /METRIC:exit_code_checks -->.
 
 Every number in that line is stamped by `scripts/readme_stamp.mjs`, which
 measures them by running the suites; CI fails on drift. They were hand-written
@@ -292,7 +298,9 @@ package.json type:module (zero runtime deps)
 fixtures/    synthetic parity corpus
 parity/      contract.json — the canonical rule/glob lists, generated upstream
 scripts/     contract_check.mjs · contract_selftest.mjs · contract_digest.mjs
-             csp_check.mjs · readme_stamp.mjs
+             csp_check.mjs · readme_stamp.mjs · provider_canary.mjs
+             node_version_check.mjs · node_version_selftest.mjs
+             docs_check.mjs · docs_selftest.mjs
              js_reference_dump.mjs · py_reference_dump.py · parity_compare.py
              glob_corpus.py · glob_parity_check.mjs
              ui_smoke.mjs · cli_smoke.mjs · exit_code_smoke.mjs
@@ -323,6 +331,6 @@ MIT — see [LICENSE](LICENSE).
 ## Part of the WRG-11 ecosystem
 
 - [mcp-objauthz-lab](https://github.com/WRG-11/mcp-objauthz-lab) — vulnerable-by-design MCP server for learning BOLA/IDOR
-- [wrg-sigma-rules](https://github.com/WRG-11/wrg-sigma-rules) — sigma detection rules for AI/LLM threat scenarios + 3 MCP tools
+- [wrg-sigma-rules](https://github.com/WRG-11/wrg-sigma-rules): sigma detection rules for ransomware, threat actors and AI/LLM vulnerabilities, with an MCP server
 
 Full index → [github.com/WRG-11](https://github.com/WRG-11)

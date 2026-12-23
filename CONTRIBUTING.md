@@ -33,8 +33,9 @@ cd devguard-scan
 npm test          # no install step -- there is nothing to install
 ```
 
-To try the browser page, open `index.html` directly (`file://` works; there is
-no build step and no dev server).
+To try the browser page, serve the folder over http and open it, for example
+`python3 -m http.server 8080` (`py -3` on Windows). `app.js` is an ES module, and
+browsers block module scripts on `file://`. There is no build step.
 
 ## What `npm test` actually checks
 
@@ -44,11 +45,14 @@ Each of these exists because something slipped past the previous set:
 | --- | --- |
 | `contract` | parity with the canonical `wrg_devguard` `scan-secrets` engine. On 2026-07-21 the canonical `DEFAULT_INCLUDE` gained `**/*.env.*` and `**/*.cfg`, this port did not, and `fixtures/` exercised neither -- a corpus-based check cannot see a divergence the corpus does not contain. It also compares the include/exclude case modes (contract version 2): a port that matched include exactly would still pass every list comparison and skip `Web.Config`. |
 | `contract-selftest` | that the contract check itself still fails when it should |
+| `canary` | each provider-token rule fires on a value built at run time, and respects its line and placeholder boundaries |
 | `csp` | invariant 1, statically |
 | `smoke-ui` | the page still loads and scans |
 | `smoke` | the CLI's argument parsing and output |
 | `smoke-exit` | the `0` / `1` / `2` exit-code contract -- `2` is a configuration error, deliberately distinct from `1` (findings) so a broken invocation cannot read as a clean scan |
 | `eol` | LF line endings; the repo stores LF and a CRLF flip makes every diff unreadable |
+| `node-version` | every Node release the action and the workflows install is one the test matrix runs |
+| `docs` | the rule table, sample output, file and step lists, size cap and action outputs in the docs match the code |
 | `stamp` | README metric markers match the code (`readme_stamp.mjs --check`) |
 
 `npm run glob-corpus && npm run glob-parity` is a separate differential check

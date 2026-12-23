@@ -8,7 +8,7 @@ document.
 
 ## Checklist
 
-- [ ] `npm test` green (contract, selftest, csp, ui, cli, exit-code, eol, stamp)
+- [ ] `npm test` green (CONTRIBUTING.md lists what it runs)
 - [ ] No network call reachable from the browser page -- `fetch`,
       `XMLHttpRequest`, `WebSocket`, `sendBeacon`, analytics, off-origin
       resources. `npm run csp` enforces this; the 0-byte-upload claim is the
