@@ -331,6 +331,6 @@ MIT — see [LICENSE](LICENSE).
 ## Part of the WRG-11 ecosystem
 
 - [mcp-objauthz-lab](https://github.com/WRG-11/mcp-objauthz-lab) — vulnerable-by-design MCP server for learning BOLA/IDOR
-- [wrg-sigma-rules](https://github.com/WRG-11/wrg-sigma-rules) — sigma detection rules for ransomware, threat actors and AI/LLM vulnerabilities, with an MCP server
+- [wrg-sigma-rules](https://github.com/WRG-11/wrg-sigma-rules): sigma detection rules for ransomware, threat actors and AI/LLM vulnerabilities, with an MCP server
 
 Full index → [github.com/WRG-11](https://github.com/WRG-11)
