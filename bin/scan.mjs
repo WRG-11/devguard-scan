@@ -268,6 +268,9 @@ function main() {
       process.exit(EXIT_PASS);
     }
     assertScanRoot(opts.root);
+    if (opts.allowlist && !existsSync(opts.allowlist)) {
+      console.error(`devguard-scan: warning: allowlist file not found, nothing is suppressed: ${opts.allowlist}`);
+    }
     allowlistRules = loadAllowlist(opts.allowlist, opts.root, opts.autoAllowlist);
     report = runScan({
       root: opts.root,

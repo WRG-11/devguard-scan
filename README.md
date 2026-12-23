@@ -131,7 +131,7 @@ default file lives inside that code:
 Each field (`check`/`rule_id`/`severity`/`file`/`snippet_contains`) is a
 wildcard when omitted; a rule matches when every field it DOES specify
 matches. A file that is not valid JSON exits `2`; an `--allowlist` path that does
-not exist is ignored, so nothing is suppressed. Verified byte-for-byte against the canonical `wrg_devguard.cli`
+not exist suppresses nothing and is named in a warning on stderr. Verified byte-for-byte against the canonical `wrg_devguard.cli`
 `_apply_allowlist()` with an identical rule set (2026-07-17): same active
 findings, same suppressed count.
 
@@ -273,7 +273,7 @@ summary counts identical (<!-- METRIC:corpus_error_count -->10<!-- /METRIC:corpu
 <!-- METRIC:contract_selftest_checks -->15<!-- /METRIC:contract_selftest_checks -->/<!-- METRIC:contract_selftest_checks -->15<!-- /METRIC:contract_selftest_checks -->; UI smoke
 <!-- METRIC:ui_smoke_checks -->13<!-- /METRIC:ui_smoke_checks -->/<!-- METRIC:ui_smoke_checks -->13<!-- /METRIC:ui_smoke_checks -->; CLI smoke
 <!-- METRIC:cli_smoke_checks -->91<!-- /METRIC:cli_smoke_checks -->/<!-- METRIC:cli_smoke_checks -->91<!-- /METRIC:cli_smoke_checks -->; exit codes
-<!-- METRIC:exit_code_checks -->10<!-- /METRIC:exit_code_checks -->/<!-- METRIC:exit_code_checks -->10<!-- /METRIC:exit_code_checks -->.
+<!-- METRIC:exit_code_checks -->14<!-- /METRIC:exit_code_checks -->/<!-- METRIC:exit_code_checks -->14<!-- /METRIC:exit_code_checks -->.
 
 Every number in that line is stamped by `scripts/readme_stamp.mjs`, which
 measures them by running the suites; CI fails on drift. They were hand-written

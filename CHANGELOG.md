@@ -100,6 +100,8 @@ remaining entries are documentation and comments.
 
 ### Changed
 
+- An `--allowlist` path that does not exist now draws a warning on stderr. The
+  exit code and the report are unchanged.
 - Glob syntax for `--include`, `--exclude` and the UI overrides is now the
   canonical subset. `**/` matches zero or more whole directories, `*` and `?`
   stay within one path segment, and `[abc]` is not a character class. So
