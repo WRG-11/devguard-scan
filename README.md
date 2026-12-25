@@ -4,6 +4,10 @@ A secret scanner that runs in your browser, and in CI from the same `scan.js`. P
 or drop files and it reports leaked API keys, tokens and private-key blocks by rule and
 position, with the value redacted.
 
+For checking a file before you share it, or a working tree in CI. It does not read git
+history; [gitleaks](https://github.com/gitleaks/gitleaks) and
+[trufflehog](https://github.com/trufflesecurity/trufflehog) do.
+
 Try it in the browser: <https://wrg-11.github.io/devguard-scan/>
 
 Or run it on the bundled synthetic fixtures (Node.js, nothing to install):
@@ -33,7 +37,7 @@ so the browser itself refuses `fetch`, `XMLHttpRequest` and `WebSocket` connecti
 `scripts/csp_check.mjs` checks this in CI.
 
 Status: proof of concept. <!-- METRIC:secret_rule_count -->16<!-- /METRIC:secret_rule_count --> rules, ported from the `wrg_devguard` `scan-secrets` engine.
-No dependencies. Not on npm. [Use it in CI](#use-it-in-ci) · [How the port is checked](#how-this-port-is-kept-honest)
+No dependencies. Not on npm. MIT licensed. [Use it in CI](#use-it-in-ci) · [How the port is checked](#how-this-port-is-kept-honest)
 
 ## Why it's interesting
 
@@ -285,28 +289,6 @@ prose until 2026-07-29, and were wrong within an afternoon of edits.
 fake/non-functional and exists solely to exercise the rules plus the
 include/exclude/no-false-positive paths. No real credential is committed.
 
-## Files
-
-```
-index.html   static SPA (inline CSS, no CDN, strict CSP)
-theme.js     pre-paint theme init (external so script-src can stay 'self')
-app.js       UI glue (intake → scan → render); no network APIs
-scan.js      shared engine — runs in browser AND Node (single source of truth)
-bin/scan.mjs filesystem CLI over the same engine (see "Use it in CI")
-action.yml   GitHub Action wrapper around bin/scan.mjs
-package.json type:module (zero runtime deps)
-fixtures/    synthetic parity corpus
-parity/      contract.json — the canonical rule/glob lists, generated upstream
-scripts/     contract_check.mjs · contract_selftest.mjs · contract_digest.mjs
-             csp_check.mjs · readme_stamp.mjs · provider_canary.mjs
-             node_version_check.mjs · node_version_selftest.mjs
-             docs_check.mjs · docs_selftest.mjs
-             js_reference_dump.mjs · py_reference_dump.py · parity_compare.py
-             glob_corpus.py · glob_parity_check.mjs
-             ui_smoke.mjs · cli_smoke.mjs · exit_code_smoke.mjs
-             eol_check.mjs · run_parity.ps1
-```
-
 ## Not on npm
 
 `package.json` is `private: true`, so `npx devguard-scan` does not work and is
@@ -322,15 +304,26 @@ tag behind it, not a side effect.
 git/repo clone · policy-lint / ai_check / threat checks · accounts / backend /
 network · Pyodide · publishing/hosting. Single page, single job: secret-scan.
 
+## Help
+
+Questions, false alarms and missed secrets go to the
+[issue tracker](https://github.com/WRG-11/devguard-scan/issues); never paste a live secret
+there. Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes. The file
+list and the test setup are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT; see [LICENSE](LICENSE).
 
----
+## Related projects
 
-## Part of the WRG-11 ecosystem
-
-- [mcp-objauthz-lab](https://github.com/WRG-11/mcp-objauthz-lab) — vulnerable-by-design MCP server for learning BOLA/IDOR
-- [wrg-sigma-rules](https://github.com/WRG-11/wrg-sigma-rules): sigma detection rules for ransomware, threat actors and AI/LLM vulnerabilities, with an MCP server
-
-Full index → [github.com/WRG-11](https://github.com/WRG-11)
+- [wrg-sigma-rules](https://github.com/WRG-11/wrg-sigma-rules): Sigma rules for ransomware, threat
+  actors and AI/LLM vulnerabilities, with an MCP server that validates and converts them
+- [mcp-objauthz-lab](https://github.com/WRG-11/mcp-objauthz-lab): a vulnerable-by-design MCP
+  server for practising object-level authorization bugs, with Semgrep rules that look for them
+- [osint-trust-envelope](https://github.com/WRG-11/osint-trust-envelope): a Python library that limits
+  how confident an OSINT result is allowed to look, by source type
+- [ai-security-toolkit](https://github.com/WRG-11/ai-security-toolkit): a prompt injection detector, an
+  LLM scanner and an LLM firewall in standard-library Python, with two vulnerable labs
+- [desktop-automation-mcp](https://github.com/WRG-11/desktop-automation-mcp): an MCP server that operates
+  only the Windows application windows named in a policy file

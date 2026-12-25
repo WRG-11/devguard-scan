@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A secret the scanner missed, or a security problem
+    url: https://github.com/WRG-11/devguard-scan/security/advisories/new
+    about: Report these privately. A missed credential counts as a security problem here; see SECURITY.md.

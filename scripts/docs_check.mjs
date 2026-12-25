@@ -48,9 +48,9 @@ export function problems(docs) {
     found.push("rule-table: the README table differs from SECRET_RULES (ids, severities or order)");
   }
 
-  const files = readme.split("## Files")[1]?.split("```")[1] ?? "";
+  const files = contributing.split("## Files")[1]?.split("```")[1] ?? "";
   for (const name of scriptNames) {
-    if (!files.includes(name)) found.push(`files-block: scripts/${name} is not listed in the README`);
+    if (!files.includes(name)) found.push(`files-block: scripts/${name} is not listed in CONTRIBUTING.md`);
   }
 
   const scripts = JSON.parse(packageJson).scripts;
