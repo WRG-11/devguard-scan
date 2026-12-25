@@ -41,6 +41,8 @@ here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `scripts/docs_check.mjs` compares the rule table, sample output, file and step
   lists, size cap and action outputs with the code, and the glob replay compares
   the documented case count. `scripts/docs_selftest.mjs` proves the former fails.
+- README says who the scanner is for, that it does not read git history, and where to
+  ask for help. The file list moved to CONTRIBUTING, and `docs_check.mjs` reads it there.
 
 ### Added -- detection
 

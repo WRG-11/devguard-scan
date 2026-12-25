@@ -61,6 +61,28 @@ of the two matchers against CPython: the include/exclude list matcher
 modes) and the allowlist matcher (`fnmatchCase`, against `fnmatch`). It needs
 Python and is not part of `npm test`; run it when you touch matching.
 
+## Files
+
+```
+index.html   static SPA (inline CSS, no CDN, strict CSP)
+theme.js     pre-paint theme init (external so script-src can stay 'self')
+app.js       UI glue (intake → scan → render); no network APIs
+scan.js      shared engine — runs in browser AND Node (single source of truth)
+bin/scan.mjs filesystem CLI over the same engine (see "Use it in CI" in the README)
+action.yml   GitHub Action wrapper around bin/scan.mjs
+package.json type:module (zero runtime deps)
+fixtures/    synthetic parity corpus
+parity/      contract.json — the canonical rule/glob lists, generated upstream
+scripts/     contract_check.mjs · contract_selftest.mjs · contract_digest.mjs
+             csp_check.mjs · readme_stamp.mjs · provider_canary.mjs
+             node_version_check.mjs · node_version_selftest.mjs
+             docs_check.mjs · docs_selftest.mjs
+             js_reference_dump.mjs · py_reference_dump.py · parity_compare.py
+             glob_corpus.py · glob_parity_check.mjs
+             ui_smoke.mjs · cli_smoke.mjs · exit_code_smoke.mjs
+             eol_check.mjs · run_parity.ps1
+```
+
 ## Bar for accepting a PR
 
 - `npm test` green.
