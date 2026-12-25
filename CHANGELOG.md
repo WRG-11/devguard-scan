@@ -43,6 +43,8 @@ here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the documented case count. `scripts/docs_selftest.mjs` proves the former fails.
 - README says who the scanner is for, that it does not read git history, and where to
   ask for help. The file list moved to CONTRIBUTING, and `docs_check.mjs` reads it there.
+- An issue form for false positives and bugs asks for made-up values instead of real
+  credentials, and sends a missed secret to private reporting.
 
 ### Added -- detection
 

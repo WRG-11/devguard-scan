@@ -1,0 +1,65 @@
+name: False positive or bug
+description: A rule flagged something that is not a secret, or a part of the scanner is broken.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Do not paste a real key, token or password, even an old one.
+        Replace it with a made-up value of the same shape and check that it still shows the problem.
+        If you already posted a real one, revoke it: editing the issue does not remove it from the history.
+
+        If the scanner missed a secret, report that privately instead, as SECURITY.md describes.
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where
+      options:
+        - Browser page
+        - Command line (bin/scan.mjs)
+        - GitHub Action
+        - Something else
+    validations:
+      required: true
+
+  - type: input
+    id: rule
+    attributes:
+      label: Rule id, for a false positive
+      description: As the report prints it, for example generic_secret_assignment.
+    validations:
+      required: false
+
+  - type: textarea
+    id: sample
+    attributes:
+      label: Smallest input that shows it
+      description: Made-up values only. Add the command and options if you used the command line or the action.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What happened, and what you expected
+      description: For a false positive, say what the flagged value really is.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Release tag or commit, and the Node.js or browser version.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: no-secret
+    attributes:
+      label: Before you submit
+      options:
+        - label: Nothing in this issue is a real credential.
+          required: true
