@@ -34,7 +34,7 @@ export const SECRET_RULES = [
   },
   {
     id: "anthropic_api_key",
-    source: String.raw`\bsk-ant-api03-[A-Za-z0-9_-]{20,}\b`,
+    source: String.raw`\bsk-ant-(?:api01|api03|admin01)-[A-Za-z0-9_-]{20,}\b`,
     flags: "gm",
     severity: "ERROR",
     message: "Possible Anthropic API key found.",

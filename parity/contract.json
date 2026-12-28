@@ -14,7 +14,7 @@
     },
     {
       "id": "anthropic_api_key",
-      "regex": "\\bsk-ant-api03-[A-Za-z0-9_-]{20,}\\b",
+      "regex": "\\bsk-ant-(?:api01|api03|admin01)-[A-Za-z0-9_-]{20,}\\b",
       "severity": "ERROR",
       "message": "Possible Anthropic API key found."
     },
@@ -171,5 +171,5 @@
     "include": true,
     "exclude": false
   },
-  "digest": "d38768737a445d1f1bf12aab84e825b5720373a656f21b9bd40d6ed9e0bbc651"
+  "digest": "08ed11e2df3225d16bce4e930cb35fe78981a9e295d3b9e26ded80b3db3ca4dc"
 }

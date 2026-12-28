@@ -6,6 +6,8 @@ import { join } from "node:path";
 
 const cases = [
   ["sk-ant-api03-" + "A".repeat(36), "anthropic_api_key"],
+  ["sk-ant-" + "admin01-" + "A".repeat(36), "anthropic_api_key"],
+  ["sk-ant-" + "api01-" + "A".repeat(36), "anthropic_api_key"],
   ["glpat-" + "A".repeat(20), "gitlab_access_token"],
   ["npm_" + "A".repeat(36), "npm_access_token"],
   ["pypi-AgEI" + "A".repeat(81), "pypi_api_token"],
@@ -21,6 +23,19 @@ for (const [value, ruleId] of cases) {
   if (!actual.includes(ruleId) || (ruleId === "anthropic_api_key" && actual.includes("openai_api_key"))) {
     failures++;
     console.log(`FAIL  ${ruleId}: ${actual.join(", ")}`);
+  }
+}
+
+// Documentation placeholders, short values and unknown key types stay quiet.
+for (const value of [
+  "sk-ant-" + "admin01-...",
+  "sk-ant-" + "admin01-" + "A".repeat(19),
+  "sk-ant-" + "sample01-" + "A".repeat(36),
+  "task-ant-" + "admin01-" + "A".repeat(36),
+]) {
+  if (scanText(value, "sample.txt").some((f) => f.rule_id === "anthropic_api_key")) {
+    failures++;
+    console.log("FAIL  anthropic_api_key fired on text that is not a key");
   }
 }
 

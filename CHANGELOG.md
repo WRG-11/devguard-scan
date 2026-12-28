@@ -48,6 +48,10 @@ here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added -- detection
 
+- `anthropic_api_key` also matches the two admin key types, `sk-ant-admin01-`
+  and `sk-ant-api01-`. Until now only `sk-ant-api03-` was reported, so a leaked
+  key that can manage an organization passed the scan. The prefixes are the ones
+  in [Anthropic's documentation](https://platform.claude.com/docs/en/manage-claude/compliance-api-access).
 - Six provider token rules, matching the canonical `scan-secrets` engine (now
   16 rules): `anthropic_api_key` (`sk-ant-api03-`), `gitlab_access_token`
   (`glpat-`), `npm_access_token` (`npm_`), `pypi_api_token` (`pypi-`),
