@@ -34,7 +34,7 @@ export const SECRET_RULES = [
   },
   {
     id: "anthropic_api_key",
-    source: String.raw`\bsk-ant-api03-[A-Za-z0-9_-]{20,}\b`,
+    source: String.raw`\bsk-ant-(?:api01|api03|admin01)-[A-Za-z0-9_-]{20,}\b`,
     flags: "gm",
     severity: "ERROR",
     message: "Possible Anthropic API key found.",
@@ -150,6 +150,15 @@ export const SECRET_RULES = [
     flags: "gm",
     severity: "ERROR",
     message: "Possible Slack incoming-webhook URL found.",
+  },
+  {
+    // GitHub does not document the value's length: 40 is a lower bound, and a digit
+    // is required so that a long identifier assigned to the name does not match.
+    id: "github_session_cookie",
+    source: String.raw`\b(?:gist_|private_mode_)?user_session(?:_same_site)?['\"]?[ \t]*[:=\t][ \t]*['\"]?(?=[A-Za-z_-]*[0-9])[A-Za-z0-9_-]{40,}`,
+    flags: "gm",
+    severity: "ERROR",
+    message: "Possible GitHub session cookie found.",
   },
 ];
 

@@ -4,13 +4,25 @@ import { matchAny, scanText } from "../scan.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+const cookieName = "user" + "_session";
+const cookieValue = "Ab1_Cd2-Ef3".repeat(5).slice(0, 48);
+
 const cases = [
   ["sk-ant-api03-" + "A".repeat(36), "anthropic_api_key"],
+  ["sk-ant-" + "admin01-" + "A".repeat(36), "anthropic_api_key"],
+  ["sk-ant-" + "api01-" + "A".repeat(36), "anthropic_api_key"],
   ["glpat-" + "A".repeat(20), "gitlab_access_token"],
   ["npm_" + "A".repeat(36), "npm_access_token"],
   ["pypi-AgEI" + "A".repeat(81), "pypi_api_token"],
   ["hf_" + "A".repeat(36), "huggingface_access_token"],
   ["123456:" + "A".repeat(35), "telegram_bot_token"],
+  [`Cookie: _octo=GH1.1.1; ${cookieName}=${cookieValue}; logged_in=yes`, "github_session_cookie"],
+  [`Set-Cookie: __Host-${cookieName}_same_site=${cookieValue}; path=/`, "github_session_cookie"],
+  [`Cookie: gist_${cookieName}=${cookieValue}`, "github_session_cookie"],
+  [`Cookie: private_mode_${cookieName}=${cookieValue}`, "github_session_cookie"],
+  [`github.com\tFALSE\t/\tTRUE\t1798000000\t${cookieName}\t${cookieValue}`, "github_session_cookie"],
+  [`{"${cookieName}": "${cookieValue}"}`, "github_session_cookie"],
+  [`${cookieName}=${cookieValue.slice(0, 40)}`, "github_session_cookie"],
   ["-----BEGIN PGP PRIVATE KEY BLOCK-----", "private_key_block"],
   ["-----BEGIN ENCRYPTED PRIVATE KEY-----", "private_key_block"],
 ];
@@ -21,6 +33,38 @@ for (const [value, ruleId] of cases) {
   if (!actual.includes(ruleId) || (ruleId === "anthropic_api_key" && actual.includes("openai_api_key"))) {
     failures++;
     console.log(`FAIL  ${ruleId}: ${actual.join(", ")}`);
+  }
+}
+
+// Documentation placeholders, short values and unknown key types stay quiet.
+for (const value of [
+  "sk-ant-" + "admin01-...",
+  "sk-ant-" + "admin01-" + "A".repeat(19),
+  "sk-ant-" + "sample01-" + "A".repeat(36),
+  "task-ant-" + "admin01-" + "A".repeat(36),
+]) {
+  if (scanText(value, "sample.txt").some((f) => f.rule_id === "anthropic_api_key")) {
+    failures++;
+    console.log("FAIL  anthropic_api_key fired on text that is not a key");
+  }
+}
+
+// The cookie's name in prose or code, a short or redacted value and other cookies stay quiet.
+for (const value of [
+  `GitHub's ${cookieName} cookie logs you in; ${cookieName} = your login.`,
+  `${cookieName} = request.cookies.get('${cookieName}')`,
+  `${cookieName} = create_persistent_${cookieName}_for_current_browser`,
+  `${cookieName}=${cookieValue.slice(0, 39)}`,
+  `${cookieName}=${"x".repeat(48)}`,
+  `Cookie: ${cookieName}=[REDACTED]; logged_in=yes`,
+  `my_${cookieName}_count=${cookieValue}`,
+  `my_${cookieName}=${cookieValue}`,
+  `Cookie: _gh_sess=${cookieValue}`,
+  `${cookieName}=\n${cookieValue}`,
+]) {
+  if (scanText(value, "sample.txt").some((f) => f.rule_id === "github_session_cookie")) {
+    failures++;
+    console.log(`FAIL  github_session_cookie fired on: ${value}`);
   }
 }
 

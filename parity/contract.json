@@ -14,7 +14,7 @@
     },
     {
       "id": "anthropic_api_key",
-      "regex": "\\bsk-ant-api03-[A-Za-z0-9_-]{20,}\\b",
+      "regex": "\\bsk-ant-(?:api01|api03|admin01)-[A-Za-z0-9_-]{20,}\\b",
       "severity": "ERROR",
       "message": "Possible Anthropic API key found."
     },
@@ -101,6 +101,12 @@
       "regex": "https://hooks\\.slack\\.com/services/T[A-Z0-9]+/B[A-Z0-9]+/[A-Za-z0-9]{24,}",
       "severity": "ERROR",
       "message": "Possible Slack incoming-webhook URL found."
+    },
+    {
+      "id": "github_session_cookie",
+      "regex": "\\b(?:gist_|private_mode_)?user_session(?:_same_site)?['\\\"]?[ \\t]*[:=\\t][ \\t]*['\\\"]?(?=[A-Za-z_-]*[0-9])[A-Za-z0-9_-]{40,}",
+      "severity": "ERROR",
+      "message": "Possible GitHub session cookie found."
     }
   ],
   "include": [
@@ -171,5 +177,5 @@
     "include": true,
     "exclude": false
   },
-  "digest": "d38768737a445d1f1bf12aab84e825b5720373a656f21b9bd40d6ed9e0bbc651"
+  "digest": "a63bca0ecff4fe3ab029664625f5d160e69ea58a79a05c6df2cab64f5962c517"
 }
