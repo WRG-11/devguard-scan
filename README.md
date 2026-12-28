@@ -36,7 +36,7 @@ Nothing is uploaded. The page ships a `Content-Security-Policy` with `connect-sr
 so the browser itself refuses `fetch`, `XMLHttpRequest` and `WebSocket` connections;
 `scripts/csp_check.mjs` checks this in CI.
 
-Status: proof of concept. <!-- METRIC:secret_rule_count -->16<!-- /METRIC:secret_rule_count --> rules, ported from the `wrg_devguard` `scan-secrets` engine.
+Status: proof of concept. <!-- METRIC:secret_rule_count -->17<!-- /METRIC:secret_rule_count --> rules, ported from the `wrg_devguard` `scan-secrets` engine.
 No dependencies. Not on npm. MIT licensed. [Use it in CI](#use-it-in-ci) · [How the port is checked](#how-this-port-is-kept-honest)
 
 ## Why it's interesting
@@ -168,7 +168,7 @@ This page describes `main`, which can be ahead of the last release: the
 `[Unreleased]` section of [CHANGELOG.md](CHANGELOG.md) lists what `@v0` does not
 have yet, including some of the detection rules below.
 
-## What it detects (<!-- METRIC:secret_rule_count -->16<!-- /METRIC:secret_rule_count --> rules — ported verbatim)
+## What it detects (<!-- METRIC:secret_rule_count -->17<!-- /METRIC:secret_rule_count --> rules — ported verbatim)
 
 | rule_id                     | severity | source                  |
 |-----------------------------|----------|-------------------------|
@@ -188,6 +188,7 @@ have yet, including some of the detection rules below.
 | `stripe_secret_key`         | ERROR    | "                       |
 | `github_fine_grained_pat`   | ERROR    | "                       |
 | `slack_webhook_url`         | ERROR    | "                       |
+| `github_session_cookie`     | ERROR    | "                       |
 
 Include/exclude follow `secrets.py` `DEFAULT_INCLUDE` (<!-- METRIC:include_pattern_count -->29<!-- /METRIC:include_pattern_count -->
 patterns) + `policy.py` `DEFAULT_EXCLUDE` (<!-- METRIC:exclude_pattern_count -->31<!-- /METRIC:exclude_pattern_count -->
@@ -271,7 +272,7 @@ The steps of `run_parity.ps1`:
 > `scripts/py_reference_dump.py` — the same code the CLI calls.
 
 **Last run:** <!-- METRIC:corpus_finding_count -->14<!-- /METRIC:corpus_finding_count -->/<!-- METRIC:corpus_finding_count -->14<!-- /METRIC:corpus_finding_count -->
-findings byte-identical across the <!-- METRIC:secret_rule_count -->16<!-- /METRIC:secret_rule_count -->-rule corpus,
+findings byte-identical across the <!-- METRIC:secret_rule_count -->17<!-- /METRIC:secret_rule_count -->-rule corpus,
 summary counts identical (<!-- METRIC:corpus_error_count -->10<!-- /METRIC:corpus_error_count --> ERROR +
 <!-- METRIC:corpus_warning_count -->4<!-- /METRIC:corpus_warning_count --> WARNING); contract self-test
 <!-- METRIC:contract_selftest_checks -->15<!-- /METRIC:contract_selftest_checks -->/<!-- METRIC:contract_selftest_checks -->15<!-- /METRIC:contract_selftest_checks -->; UI smoke

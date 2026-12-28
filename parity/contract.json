@@ -101,6 +101,12 @@
       "regex": "https://hooks\\.slack\\.com/services/T[A-Z0-9]+/B[A-Z0-9]+/[A-Za-z0-9]{24,}",
       "severity": "ERROR",
       "message": "Possible Slack incoming-webhook URL found."
+    },
+    {
+      "id": "github_session_cookie",
+      "regex": "\\b(?:gist_|private_mode_)?user_session(?:_same_site)?['\\\"]?[ \\t]*[:=\\t][ \\t]*['\\\"]?(?=[A-Za-z_-]*[0-9])[A-Za-z0-9_-]{40,}",
+      "severity": "ERROR",
+      "message": "Possible GitHub session cookie found."
     }
   ],
   "include": [
@@ -171,5 +177,5 @@
     "include": true,
     "exclude": false
   },
-  "digest": "08ed11e2df3225d16bce4e930cb35fe78981a9e295d3b9e26ded80b3db3ca4dc"
+  "digest": "a63bca0ecff4fe3ab029664625f5d160e69ea58a79a05c6df2cab64f5962c517"
 }

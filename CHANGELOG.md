@@ -48,6 +48,13 @@ here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added -- detection
 
+- `github_session_cookie`: the GitHub login cookie in a request header, a
+  `cookies.txt` row, JSON or an assignment. It opens the account without a
+  password or a second factor. GitHub does not document the value's length; the
+  rule asks for at least 40 characters and a digit. Browser exports that keep
+  `name` and `value` in separate JSON fields are not matched.
+- `parity/contract.json` is again the canonical file byte for byte: 17 rules,
+  digest `a63bca0ecff4fe3a`.
 - `anthropic_api_key` also matches the two admin key types, `sk-ant-admin01-`
   and `sk-ant-api01-`. Until now only `sk-ant-api03-` was reported, so a leaked
   key that can manage an organization passed the scan. The prefixes are the ones
